@@ -1,3 +1,5 @@
+## [1.61.10](https://github.com/martynvdijke/datey/compare/v1.61.9...v1.61.10) (2026-11-30)
+
 ## [1.61.9](https://github.com/martynvdijke/datey/compare/v1.61.8...v1.61.9) (2026-11-27)
 
 ## [1.61.8](https://github.com/martynvdijke/datey/compare/v1.61.7...v1.61.8) (2026-11-26)
