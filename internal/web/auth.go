@@ -100,6 +100,13 @@ func (h *Handler) Auth(next http.Handler) http.Handler {
 // which downstream CSRF handling uses to skip cookie-based checks.
 func (h *Handler) BearerAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// TRMNL feeds authenticate themselves inside their handlers (legacy
+		// shared key or per-device API token). Let them through so a legacy key
+		// in the Authorization header is not rejected here as an unknown token.
+		if strings.HasPrefix(r.URL.Path, "/api/trmnl/") {
+			next.ServeHTTP(w, r)
+			return
+		}
 		authz := r.Header.Get("Authorization")
 		if authz == "" {
 			next.ServeHTTP(w, r)

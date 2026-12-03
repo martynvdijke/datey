@@ -134,6 +134,14 @@ func TestPublicTRMNLReads_RequireFeedKey(t *testing.T) {
 		if w.Code != http.StatusOK {
 			t.Errorf("%s with key = %d, want 200", path, w.Code)
 		}
+		w = getReq(r, path, map[string]string{"Authorization": "Bearer device-key"})
+		if w.Code != http.StatusOK {
+			t.Errorf("%s with legacy key in Authorization header = %d, want 200", path, w.Code)
+		}
+		w = getReq(r, path, map[string]string{"Authorization": "Bearer wrong"})
+		if w.Code != http.StatusNotFound {
+			t.Errorf("%s with wrong key in Authorization header = %d, want 404", path, w.Code)
+		}
 	}
 }
 
