@@ -1,3 +1,10 @@
+## [1.61.14](https://github.com/martynvdijke/datey/compare/v1.61.13...v1.61.14) (2026-12-03)
+
+
+### Bug Fixes
+
+* **trmnl:** accept legacy feed key in authorization header ([70e3b02](https://github.com/martynvdijke/datey/commit/70e3b026d6a4d3dbddd9c345a3f91001b617e9c0))
+
 ## [1.61.13](https://github.com/martynvdijke/datey/compare/v1.61.12...v1.61.13) (2026-12-03)
 
 ## [1.61.12](https://github.com/martynvdijke/datey/compare/v1.61.11...v1.61.12) (2026-12-02)
