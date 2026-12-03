@@ -1,3 +1,10 @@
+## [1.61.15](https://github.com/martynvdijke/datey/compare/v1.61.14...v1.61.15) (2026-12-03)
+
+
+### Bug Fixes
+
+* **trmnl:** authenticate polling with the feed query key ([f5fc169](https://github.com/martynvdijke/datey/commit/f5fc169da45833855743e210ff424107321df66f))
+
 ## [1.61.14](https://github.com/martynvdijke/datey/compare/v1.61.13...v1.61.14) (2026-12-03)
 
 
