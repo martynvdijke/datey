@@ -1,6 +1,6 @@
 {
   "name": "datey",
-  "version": "1.61.15",
+  "version": "1.61.16",
   "private": true,
   "description": "Relationship event reminder application",
   "scripts": {

@@ -1,3 +1,11 @@
+## [1.61.16](https://github.com/martynvdijke/datey/compare/v1.61.15...v1.61.16) (2026-12-05)
+
+
+### Bug Fixes
+
+* **deps:** update all non-major dependencies ([#110](https://github.com/martynvdijke/datey/issues/110)) ([bdeeffc](https://github.com/martynvdijke/datey/commit/bdeeffc55bcce635ef066edc6d185de35e2edcef))
+* **deps:** update all non-major dependencies ([#111](https://github.com/martynvdijke/datey/issues/111)) ([ebb31ff](https://github.com/martynvdijke/datey/commit/ebb31ff4af51fd78f66df7a7bd6eb960b9f1ef08))
+
 ## [1.61.15](https://github.com/martynvdijke/datey/compare/v1.61.14...v1.61.15) (2026-12-03)
 
 
