@@ -12,14 +12,14 @@
       <div class="item">
         <div class="content">
           <span class="label">Next birthday</span>
-          <span class="value value--medium">{{ next_birthday.name }}{% if next_birthday.age %} · turns {{ next_birthday.age }}{% endif %}</span>
+          <span class="value value--base">{{ next_birthday.name }}{% if next_birthday.age %} · turns {{ next_birthday.age }}{% endif %}</span>
           <span class="label">{{ next_birthday.date }} · {% if next_birthday.relative %}{{ next_birthday.relative }}{% else %}in {{ next_birthday.days_remaining }} days{% endif %}</span>
         </div>
       </div>
     {% else %}
       <div class="item">
         <div class="content">
-          <span class="value value--medium">No upcoming birthdays</span>
+          <span class="value value--base">No upcoming birthdays</span>
         </div>
       </div>
     {% endif %}
