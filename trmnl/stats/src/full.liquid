@@ -1,4 +1,4 @@
-<div class="layout layout--col layout--stretch gap">
+<div class="layout layout--col gap--medium">
   {% if error %}
     <div class="item">
       <div class="content">
@@ -12,8 +12,8 @@
       <div class="content">
         {% if next_event %}
           <span class="label">Next up</span>
-          <span class="value value--large">{{ next_event.name }}</span>
-          <span class="label">{{ next_event.date }} · {% if next_event.relative %}{{ next_event.relative }}{% else %}in {{ next_event.days_remaining }} days{% endif %}</span>
+          <span class="value value--large lg:value--xlarge">{{ next_event.name }}</span>
+          <span class="label">{{ next_event.date }} · {% if next_event.relative != blank %}{{ next_event.relative }}{% else %}in {{ next_event.days_remaining }} days{% endif %}</span>
         {% else %}
           <span class="value value--large">No upcoming dates</span>
           <span class="label">Add a date in Datey and it will appear here.</span>
@@ -22,14 +22,14 @@
     </div>
     <div class="hr"></div>
     <div class="columns">
-      <div class="column">
-        <span class="label">Upcoming</span>
-        {% for event in upcoming limit: 5 %}
+      <div class="column" data-overflow="true" data-overflow-max-cols="1">
+        <span class="label lg:label--large">Upcoming</span>
+        {% for event in upcoming %}
           {% if event.name != next_event.name or event.date != next_event.date %}
           <div class="item">
             <div class="content">
-              <span class="value value--small">{{ event.name }}</span>
-              <span class="label">{{ event.date }} · {% if event.relative %}{{ event.relative }}{% else %}in {{ event.days_remaining }} days{% endif %}</span>
+              <span class="value value--small lg:value--base">{{ event.name }}</span>
+              <span class="label">{{ event.date }} · {% if event.relative != blank %}{{ event.relative }}{% else %}in {{ event.days_remaining }} days{% endif %}</span>
             </div>
           </div>
                   {% endif %}
@@ -41,19 +41,19 @@
       <div class="column">
         <div class="item">
           <div class="content">
-            <span class="value value--base">{{ stats.people_count }}</span>
+            <span class="value value--base lg:value--large">{{ stats.people_count }}</span>
             <span class="label">people tracked</span>
           </div>
         </div>
         <div class="item">
           <div class="content">
-            <span class="value value--base">{{ stats.events_next_7_days }}</span>
+            <span class="value value--base lg:value--large">{{ stats.events_next_7_days }}</span>
             <span class="label">dates in the next 7 days</span>
           </div>
         </div>
         <div class="item">
           <div class="content">
-            <span class="value value--base">{{ stats.events_next_30_days }}</span>
+            <span class="value value--base lg:value--large">{{ stats.events_next_30_days }}</span>
             <span class="label">dates in the next 30 days</span>
           </div>
         </div>

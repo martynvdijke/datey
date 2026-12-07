@@ -1,4 +1,4 @@
-<div class="layout layout--col layout--stretch gap">
+<div class="layout layout--col gap--medium">
   {% if error %}
     <div class="item">
       <div class="content">
@@ -12,8 +12,8 @@
       <div class="content">
         {% if next_birthday %}
           <span class="label">Next birthday</span>
-          <span class="value value--large">{{ next_birthday.name }}{% if next_birthday.age %} · turns {{ next_birthday.age }}{% endif %}</span>
-          <span class="label">{{ next_birthday.date }} · {% if next_birthday.relative %}{{ next_birthday.relative }}{% else %}in {{ next_birthday.days_remaining }} days{% endif %}</span>
+          <span class="value value--large lg:value--xlarge">{{ next_birthday.name }}{% if next_birthday.age %} · turns {{ next_birthday.age }}{% endif %}</span>
+          <span class="label">{{ next_birthday.date }} · {% if next_birthday.relative != blank %}{{ next_birthday.relative }}{% else %}in {{ next_birthday.days_remaining }} days{% endif %}</span>
         {% else %}
           <span class="value value--large">No upcoming birthdays</span>
           <span class="label">Add people and birthdays in Datey to see them here.</span>
@@ -22,14 +22,14 @@
     </div>
     <div class="hr"></div>
     <div class="columns">
-      <div class="column">
-        <span class="label">Coming up</span>
-        {% for birthday in birthdays limit: 6 %}
+      <div class="column" data-overflow="true" data-overflow-max-cols="1">
+        <span class="label lg:label--large">Coming up</span>
+        {% for birthday in birthdays %}
           {% if birthday.name != next_birthday.name or birthday.date != next_birthday.date %}
           <div class="item">
             <div class="content">
-              <span class="value value--small">{{ birthday.name }}{% if birthday.age %} · {{ birthday.age }}{% endif %}</span>
-              <span class="label">{{ birthday.date }} · {% if birthday.relative %}{{ birthday.relative }}{% else %}in {{ birthday.days_remaining }} days{% endif %}</span>
+              <span class="value value--small lg:value--base">{{ birthday.name }}{% if birthday.age %} · {{ birthday.age }}{% endif %}</span>
+              <span class="label">{{ birthday.date }} · {% if birthday.relative != blank %}{{ birthday.relative }}{% else %}in {{ birthday.days_remaining }} days{% endif %}</span>
             </div>
           </div>
                   {% endif %}
@@ -38,7 +38,7 @@
       <div class="column">
         <div class="item">
           <div class="content">
-            <span class="value value--base">{{ birthdays.size }}</span>
+            <span class="value value--base lg:value--large">{{ birthdays.size }}</span>
             <span class="label">upcoming birthdays</span>
           </div>
         </div>

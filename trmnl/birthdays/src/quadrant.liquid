@@ -13,7 +13,7 @@
           <div class="item">
             <div class="content">
               <span class="label">Next</span>
-              <span class="value value--small">{{ next_birthday.name }}</span>
+              <span class="value value--small lg:value--base">{{ next_birthday.name }}</span>
               <span class="label label--small">{{ next_birthday.date }}</span>
             </div>
           </div>
@@ -26,11 +26,11 @@
         {% endif %}
       </div>
       <div class="column">
-        {% for birthday in birthdays limit: 3 %}
+        {% for birthday in birthdays limit: 5 %}
           {% if birthday.name != next_birthday.name or birthday.date != next_birthday.date %}
-          <div class="item">
+          <div class="item{% if forloop.index > 3 %} hidden lg:visible{% endif %}">
             <div class="content">
-              <span class="label label--small">{{ birthday.name }} · {{ birthday.date }}</span>
+              <span class="label label--small lg:label--large">{{ birthday.name }} · {{ birthday.date }}</span>
             </div>
           </div>
                   {% endif %}

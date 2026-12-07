@@ -14,8 +14,8 @@
           <div class="item">
             <div class="content">
               <span class="label">Next up</span>
-              <span class="value value--base">{{ next_event.name }}</span>
-              <span class="label">{{ next_event.date }} · {% if next_event.relative %}{{ next_event.relative }}{% else %}in {{ next_event.days_remaining }} days{% endif %}</span>
+              <span class="value value--base lg:value--large">{{ next_event.name }}</span>
+              <span class="label">{{ next_event.date }} · {% if next_event.relative != blank %}{{ next_event.relative }}{% else %}in {{ next_event.days_remaining }} days{% endif %}</span>
             </div>
           </div>
         {% else %}
@@ -25,9 +25,9 @@
             </div>
           </div>
         {% endif %}
-        {% for event in upcoming limit: 2 %}
+        {% for event in upcoming limit: 3 %}
           {% if event.name != next_event.name or event.date != next_event.date %}
-          <div class="item">
+          <div class="item{% if forloop.index > 2 %} hidden lg:visible{% endif %}">
             <div class="content">
               <span class="label">{{ event.name }} · {{ event.date }}</span>
             </div>
@@ -36,23 +36,25 @@
         {% endfor %}
       </div>
       <div class="column">
+        <div class="grid grid--cols-3">
         <div class="item">
           <div class="content">
-            <span class="value value--base">{{ stats.people_count }}</span>
+            <span class="value value--base lg:value--large">{{ stats.people_count }}</span>
             <span class="label">people</span>
           </div>
         </div>
         <div class="item">
           <div class="content">
-            <span class="value value--base">{{ stats.events_next_7_days }}</span>
+            <span class="value value--base lg:value--large">{{ stats.events_next_7_days }}</span>
             <span class="label">next 7 days</span>
           </div>
         </div>
         <div class="item">
           <div class="content">
-            <span class="value value--base">{{ stats.events_next_30_days }}</span>
+            <span class="value value--base lg:value--large">{{ stats.events_next_30_days }}</span>
             <span class="label">next 30 days</span>
           </div>
+        </div>
         </div>
       </div>
     </div>
