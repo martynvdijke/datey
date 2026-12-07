@@ -47,7 +47,7 @@ custom_fields:
   name: About This Plugin
   category: life
   field_type: author_bio
-  description: I am running a Datey instance to keep track of important dates, this shows them at a glance on my trmnl.
+  description: Datey is a self-hosted date tracker for birthdays, anniversaries and one-off events. This plugin shows the next date, the upcoming list, and simple counts for the week and month ahead. Point it at your Datey instance and paste a device token from Settings, API Tokens; one token per display can be rotated or revoked independently. The layout adapts to full, half and quadrant screens, with a clear offline state when the server cannot be reached. It is useful on a wall display or e-ink dashboard where you want important dates without opening an app.
   github_url: https://github.com/martynvdijke/datey
   learn_more_url: https://github.com/martynvdijke/datey
   email_address: martyn@vandijke.xyz

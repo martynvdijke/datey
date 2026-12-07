@@ -47,7 +47,7 @@ custom_fields:
   name: About This Plugin
   category: life
   field_type: author_bio
-  description: I am running a Datey instance to keep track of birthdays, this shows the upcoming birthdays with ages on my trmnl.
+  description: Datey Birthdays is a focused view of the next birthdays from a self-hosted Datey instance. It shows who is next, how many days remain, ages where available, and a short list of people coming up. Connect it with your Datey URL and a device token from Settings, API Tokens; create one token per display so you can revoke a screen without affecting the others. Full, half and quadrant layouts are included, along with a friendly offline state. Ideal for a kitchen or office display that should quietly remind you of birthdays without exposing your whole calendar.
   github_url: https://github.com/martynvdijke/datey
   learn_more_url: https://github.com/martynvdijke/datey
   email_address: martyn@vandijke.xyz
