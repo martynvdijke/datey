@@ -1,3 +1,11 @@
+## [1.61.17](https://github.com/martynvdijke/datey/compare/v1.61.16...v1.61.17) (2026-12-07)
+
+
+### Bug Fixes
+
+* **trmnl:** rebuild Datey layouts for publication ([e005f37](https://github.com/martynvdijke/datey/commit/e005f37e9b506960f669059894bc77fcfcb84f69))
+* **trmnl:** replace invalid value size class ([4f2577c](https://github.com/martynvdijke/datey/commit/4f2577c5286147568328091326651dba3ced10e6))
+
 ## [1.61.16](https://github.com/martynvdijke/datey/compare/v1.61.15...v1.61.16) (2026-12-05)
 
 
