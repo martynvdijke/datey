@@ -26,6 +26,11 @@ class ApiClient {
   final Dio dio;
   final StorageService storage;
 
+  /// Set once by [AuthNotifier]; invoked for a 401/403 returned by any
+  /// authenticated screen so session expiry is handled centrally. Returns a
+  /// future so the interceptor can await the cleanup.
+  static Future<void> Function()? onUnauthorized;
+
   ApiClient({required this.storage, Dio? dioOverride, String? baseUrl})
       : dio = dioOverride ??
             Dio(BaseOptions(
@@ -63,6 +68,26 @@ class ApiClient {
           final setCookies = resp.headers.map['set-cookie'];
           if (setCookies != null && setCookies.isNotEmpty) {
             await storage.persistCookies(setCookies);
+          }
+          final status = resp.statusCode;
+          if (status == 401 || status == 403) {
+            // Skip the endpoints that establish a session or are the
+            // validation probe itself: a failed login or `GET /me` is handled
+            // by AuthNotifier directly and must not recurse.
+            final path = resp.requestOptions.path;
+            final isAuthProbe = path == '/api/v1/me' ||
+                path.endsWith('/login') ||
+                path.contains('/api/auth/');
+            if (!isAuthProbe) {
+              final session = await storage.getSession();
+              if (session != null && session.isNotEmpty) {
+                try {
+                  await ApiClient.onUnauthorized?.call();
+                } catch (_) {
+                  // Expiry cleanup must never break the response pipeline.
+                }
+              }
+            }
           }
           handler.next(resp);
         },

@@ -99,15 +99,22 @@ class SettingsScreen extends ConsumerWidget {
                 ]),
                 const SizedBox(height: 12),
                 auth.when(
-                  data: (u) => u == null
-                      ? Text('Not signed in', style: TextStyle(color: scheme.onSurfaceVariant))
-                      : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(u.username, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                          Text(u.role, style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12)),
-                          if (u.linkedPersonId != null)
-                            Text('Your profile is linked — your own gift ideas stay hidden',
-                                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12)),
-                        ]),
+                  data: (authState) {
+                    final u = authState.user;
+                    return u == null
+                        ? Text(
+                            authState.unreachable
+                                ? 'Signed in — server unreachable'
+                                : 'Not signed in',
+                            style: TextStyle(color: scheme.onSurfaceVariant))
+                        : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(u.username, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                            Text(u.role, style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12)),
+                            if (u.linkedPersonId != null)
+                              Text('Your profile is linked — your own gift ideas stay hidden',
+                                  style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12)),
+                          ]);
+                  },
                   loading: () => const CircularProgressIndicator(),
                   error: (e, _) => Text(e.toString(), style: TextStyle(color: scheme.error)),
                 ),
@@ -182,10 +189,10 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           auth.maybeWhen(
-            data: (u) => u == null
+            data: (s) => s.user == null
                 ? const SizedBox.shrink()
                 : OutlinedButton.icon(
-                    onPressed: () => _deleteAccount(context, ref, u.username),
+                    onPressed: () => _deleteAccount(context, ref, s.user!.username),
                     icon: const Icon(Icons.delete_forever_outlined),
                     label: const Text('Delete account'),
                     style: OutlinedButton.styleFrom(

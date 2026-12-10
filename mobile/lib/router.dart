@@ -8,6 +8,7 @@ import 'screens/dashboard_screen.dart';
 import 'screens/people_screen.dart';
 import 'screens/person_detail_screen.dart';
 import 'screens/settings_screen.dart';
+import 'widgets/offline_banner.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final auth = ref.watch(authStateProvider);
@@ -17,7 +18,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     navigatorKey: navigatorKey,
     initialLocation: '/',
     redirect: (context, state) {
-      final isAuth = auth.whenOrNull(data: (u) => u != null) ?? false;
+      // Signed in when we have a user, or when a stored session could not be
+      // validated (offline / 5xx). The latter keeps the user in the app with
+      // an offline banner instead of bouncing to onboarding.
+      final isAuth = auth.whenOrNull(data: (s) => s.isAuthenticated) ?? false;
       final isLoading = auth.isLoading;
       final onOnboarding = state.matchedLocation == '/onboarding';
       if (isLoading) return null;
@@ -58,7 +62,12 @@ class AppShell extends StatelessWidget {
     final loc = GoRouterState.of(context).matchedLocation;
     final idx = _index(loc);
     return Scaffold(
-      body: child,
+      body: Column(
+        children: [
+          const OfflineBanner(),
+          Expanded(child: child),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: idx,
         onDestinationSelected: (i) {

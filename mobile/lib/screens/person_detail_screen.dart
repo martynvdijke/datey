@@ -275,7 +275,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> with Si
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(message: e.toString(), onRetry: () => ref.invalidate(personDetailProvider(widget.personId))),
         data: (p) {
-          final isMe = auth.whenOrNull(data: (u) => u?.linkedPersonId == p.id) ?? false;
+          final isMe = auth.whenOrNull(data: (s) => s.user?.linkedPersonId == p.id) ?? false;
           return TabBarView(
             controller: _tab,
             children: [
