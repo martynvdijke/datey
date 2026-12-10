@@ -1,3 +1,10 @@
+## [1.61.19](https://github.com/martynvdijke/datey/compare/v1.61.18...v1.61.19) (2026-12-10)
+
+
+### Bug Fixes
+
+* **auth:** keep login across restarts and offline starts ([2508d7d](https://github.com/martynvdijke/datey/commit/2508d7db62051253cf31ed7da21200c638ebdf9b))
+
 ## [1.61.18](https://github.com/martynvdijke/datey/compare/v1.61.17...v1.61.18) (2026-12-07)
 
 
