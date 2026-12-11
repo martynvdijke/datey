@@ -1,3 +1,10 @@
+## [1.61.22](https://github.com/martynvdijke/datey/compare/v1.61.21...v1.61.22) (2026-12-11)
+
+
+### Bug Fixes
+
+* **play-store:** use the tracks input and publish to the closed testing track ([dff988b](https://github.com/martynvdijke/datey/commit/dff988b1f91a434d7197d7ac299b3d275b091629))
+
 ## [1.61.21](https://github.com/martynvdijke/datey/compare/v1.61.20...v1.61.21) (2026-12-11)
 
 
