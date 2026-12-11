@@ -1,7 +1,7 @@
 name: datey
 description: Datey — birthdays, anniversaries, and gift ideas.
 publish_to: 'none'
-version: 1.61.19+1061019
+version: 1.61.20+1061020
 
 environment:
   sdk: ^3.13.2

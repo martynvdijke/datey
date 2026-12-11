@@ -1,3 +1,11 @@
+## [1.61.20](https://github.com/martynvdijke/datey/compare/v1.61.19...v1.61.20) (2026-12-11)
+
+
+### Bug Fixes
+
+* **deps:** update all non-major dependencies ([0657351](https://github.com/martynvdijke/datey/commit/0657351a525759c7fccd67c52fa870c1fdbb2c2e))
+* **hebrew:** migrate to maintained hebcal-go/hdate ([04bb0df](https://github.com/martynvdijke/datey/commit/04bb0dfa2cbef203a30b8b0210c450e2d41e0e55))
+
 ## [1.61.19](https://github.com/martynvdijke/datey/compare/v1.61.18...v1.61.19) (2026-12-10)
 
 
