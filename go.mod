@@ -11,7 +11,7 @@ require (
 	github.com/emersion/go-vcard v0.1.0
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/hablullah/go-hijri v1.0.2
-	github.com/hebcal/hdate v1.4.1
+	github.com/hebcal/hebcal-go v0.80.1
 	github.com/mattn/go-sqlite3 v1.14.53
 	github.com/riandyrn/otelchi v0.12.3
 	go.opentelemetry.io/contrib/bridges/otelslog v0.21.1
@@ -50,7 +50,6 @@ require (
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.34.0 // indirect
 	github.com/hablullah/go-juliandays v1.0.0 // indirect
 	github.com/hashicorp/hcl/v2 v2.18.1 // indirect
-	github.com/hebcal/greg v1.1.0 // indirect
 	github.com/mitchellh/go-wordwrap v1.0.1 // indirect
 	github.com/rogpeppe/go-internal v1.16.0 // indirect
 	github.com/zclconf/go-cty v1.14.4 // indirect

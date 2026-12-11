@@ -18,7 +18,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/hebcal/hdate"
+	"github.com/hebcal/hebcal-go/hdate"
 )
 
 // ErrNoOccurrence is returned when the requested Hebrew date has no Gregorian
@@ -89,7 +89,7 @@ func OccurrencesInGregorianYear(gYear, month, day int) ([]time.Time, error) {
 		if gt.Year() != gYear {
 			continue
 		}
-		abs := hd.Abs()
+		abs := int64(hd.Abs())
 		if _, dup := seen[abs]; dup {
 			continue
 		}
@@ -154,5 +154,9 @@ func anniversary(hyear int, hm hdate.HMonth, inputMonth, day int) (hdate.HDate, 
 	if day < 1 || day > hdate.DaysInMonth(month, hyear) {
 		return hdate.HDate{}, false
 	}
-	return hdate.New(hyear, month, day), true
+	hd, err := hdate.New(hyear, month, day)
+	if err != nil {
+		return hdate.HDate{}, false
+	}
+	return hd, true
 }
