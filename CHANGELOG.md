@@ -1,3 +1,10 @@
+## [1.61.21](https://github.com/martynvdijke/datey/compare/v1.61.20...v1.61.21) (2026-12-11)
+
+
+### Bug Fixes
+
+* **play-store:** fail the release when the Play upload fails ([b0e336b](https://github.com/martynvdijke/datey/commit/b0e336b8497aa24801fea6f01ec22411f72b559c))
+
 ## [1.61.20](https://github.com/martynvdijke/datey/compare/v1.61.19...v1.61.20) (2026-12-11)
 
 
