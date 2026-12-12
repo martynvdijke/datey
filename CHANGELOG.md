@@ -1,3 +1,10 @@
+## [1.62.1](https://github.com/martynvdijke/datey/compare/v1.62.0...v1.62.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **trmnl:** restore review-passing stats layouts ([c49d55a](https://github.com/martynvdijke/datey/commit/c49d55a32e574e34107585431932820cd5ae4949))
+
 # [1.62.0](https://github.com/martynvdijke/datey/compare/v1.61.23...v1.62.0) (2026-12-12)
 
 
