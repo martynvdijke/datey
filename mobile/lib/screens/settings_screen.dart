@@ -8,6 +8,7 @@ import '../providers/auth_provider.dart';
 import '../services/api_client.dart';
 import '../services/storage_service.dart';
 import '../utils/formatters.dart';
+import '../widgets/app_version_label.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -202,6 +203,7 @@ class SettingsScreen extends ConsumerWidget {
                   ),
             orElse: () => const SizedBox.shrink(),
           ),
+          const AppVersionLabel(),
         ],
       ),
     );
