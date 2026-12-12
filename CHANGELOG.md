@@ -1,3 +1,10 @@
+# [1.62.0](https://github.com/martynvdijke/datey/compare/v1.61.23...v1.62.0) (2026-12-12)
+
+
+### Features
+
+* **app:** show the app version in settings ([160febc](https://github.com/martynvdijke/datey/commit/160febc1bde613bf6ba9d2ddb21617029815e2eb))
+
 ## [1.61.23](https://github.com/martynvdijke/datey/compare/v1.61.22...v1.61.23) (2026-12-12)
 
 
