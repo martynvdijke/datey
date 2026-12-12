@@ -4,15 +4,15 @@ go 1.26.3
 
 require (
 	entgo.io/ent v0.14.6
-	github.com/6tail/lunar-go v1.4.7
+	github.com/6tail/lunar-go v1.4.8
 	github.com/SherClockHolmes/webpush-go v1.4.0
-	github.com/arran4/golang-ical v0.3.8
+	github.com/arran4/golang-ical v0.4.0
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/emersion/go-vcard v0.1.0
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/hablullah/go-hijri v1.0.2
 	github.com/hebcal/hebcal-go v0.80.1
-	github.com/mattn/go-sqlite3 v1.14.53
+	github.com/mattn/go-sqlite3 v1.14.54
 	github.com/riandyrn/otelchi v0.12.3
 	go.opentelemetry.io/contrib/bridges/otelslog v0.21.1
 	go.opentelemetry.io/otel v1.48.0
