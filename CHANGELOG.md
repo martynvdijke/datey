@@ -1,3 +1,10 @@
+## [1.61.23](https://github.com/martynvdijke/datey/compare/v1.61.22...v1.61.23) (2026-12-12)
+
+
+### Bug Fixes
+
+* **deps:** update all non-major dependencies ([#113](https://github.com/martynvdijke/datey/issues/113)) ([8770bdb](https://github.com/martynvdijke/datey/commit/8770bdb31623853c5a1be26005ba153b0d5b8c2e))
+
 ## [1.61.22](https://github.com/martynvdijke/datey/compare/v1.61.21...v1.61.22) (2026-12-11)
 
 
