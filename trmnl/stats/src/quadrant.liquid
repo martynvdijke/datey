@@ -13,10 +13,19 @@
           <div class="item">
             <div class="content">
               <span class="label">Next up</span>
-              <span class="value value--small lg:value--base">{{ next_event.name }}</span>
+              <span class="value value--small lg:value--base lg:portrait:value--small">{{ next_event.name }}</span>
               <span class="label label--small">{{ next_event.date }}</span>
             </div>
           </div>
+          {% for event in upcoming limit: 7 %}
+            {% if forloop.index > 1 %}
+              <div class="item{% if forloop.index > 4 %} hidden lg:portrait:visible{% else %} hidden lg:visible{% endif %}">
+                <div class="content">
+                  <span class="label">{{ event.name }} · {{ event.date }}</span>
+                </div>
+              </div>
+            {% endif %}
+          {% endfor %}
         {% else %}
           <div class="item">
             <div class="content">

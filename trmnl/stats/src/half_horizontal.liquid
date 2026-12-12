@@ -25,11 +25,11 @@
             </div>
           </div>
         {% endif %}
-        {% for event in upcoming limit: 3 %}
+        {% for event in upcoming limit: 5 %}
           {% if event.name != next_event.name or event.date != next_event.date %}
           <div class="item{% if forloop.index > 2 %} hidden lg:visible{% endif %}">
             <div class="content">
-              <span class="label">{{ event.name }} · {{ event.date }}</span>
+              <span class="label lg:label--large">{{ event.name }} · {{ event.date }}</span>
             </div>
           </div>
                   {% endif %}
