@@ -1,3 +1,10 @@
+## [1.62.5](https://github.com/martynvdijke/datey/compare/v1.62.4...v1.62.5) (2026-12-14)
+
+
+### Bug Fixes
+
+* **trmnl:** fill more quadrant rows on X ([354f68a](https://github.com/martynvdijke/datey/commit/354f68ad79841d9b8cb5c3bd185d74f0145170d4))
+
 ## [1.62.4](https://github.com/martynvdijke/datey/compare/v1.62.3...v1.62.4) (2026-12-14)
 
 
