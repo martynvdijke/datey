@@ -26,7 +26,7 @@
         {% endif %}
       </div>
       <div class="column">
-        {% for birthday in birthdays limit: 5 %}
+        {% for birthday in birthdays limit: 8 %}
           {% if birthday.name != next_birthday.name or birthday.date != next_birthday.date %}
           <div class="item{% if forloop.index > 3 %} hidden lg:visible{% endif %}">
             <div class="content">
