@@ -1,4 +1,4 @@
-<div class="layout layout--col layout--stretch gap">
+<div class="layout layout--col gap--medium">
   {% if error %}
     <div class="item">
       <div class="content">
@@ -24,11 +24,11 @@
       </div>
     {% endif %}
     <div class="hr"></div>
-    {% for birthday in birthdays limit: 7 %}
+    {% for birthday in birthdays limit: 10 %}
           {% if birthday.name != next_birthday.name or birthday.date != next_birthday.date %}
-      <div class="item{% if forloop.index > 4 %} hidden lg:visible{% endif %}">
+      <div class="item{% if forloop.index > 6 %} hidden lg:visible{% endif %}">
         <div class="content">
-          <span class="label">{{ birthday.name }} · {{ birthday.date }} · {% if birthday.relative != blank %}{{ birthday.relative }}{% else %}in {{ birthday.days_remaining }} days{% endif %}</span>
+          <span class="label lg:label--large">{{ birthday.name }} · {{ birthday.date }} · {% if birthday.relative != blank %}{{ birthday.relative }}{% else %}in {{ birthday.days_remaining }} days{% endif %}</span>
         </div>
       </div>
               {% endif %}

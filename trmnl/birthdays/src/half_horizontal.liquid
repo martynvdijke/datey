@@ -14,7 +14,7 @@
           <div class="item">
             <div class="content">
               <span class="label">Next birthday</span>
-              <span class="value value--base lg:value--large">{{ next_birthday.name }}{% if next_birthday.age %} · {{ next_birthday.age }}{% endif %}</span>
+              <span class="value value--base {% if next_birthday.name.size > 18 %}lg:value--base{% else %}lg:value--large{% endif %}">{{ next_birthday.name }}{% if next_birthday.age %} · {{ next_birthday.age }}{% endif %}</span>
               <span class="label">{{ next_birthday.date }} · {% if next_birthday.relative != blank %}{{ next_birthday.relative }}{% else %}in {{ next_birthday.days_remaining }} days{% endif %}</span>
             </div>
           </div>
@@ -25,11 +25,11 @@
             </div>
           </div>
         {% endif %}
-        {% for birthday in birthdays limit: 3 %}
+        {% for birthday in birthdays limit: 5 %}
           {% if birthday.name != next_birthday.name or birthday.date != next_birthday.date %}
           <div class="item{% if forloop.index > 2 %} hidden lg:visible{% endif %}">
             <div class="content">
-              <span class="label">{{ birthday.name }} · {{ birthday.date }}</span>
+              <span class="label lg:label--large">{{ birthday.name }} · {{ birthday.date }}</span>
             </div>
           </div>
                   {% endif %}
