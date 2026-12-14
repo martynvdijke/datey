@@ -1,3 +1,10 @@
+## [1.62.4](https://github.com/martynvdijke/datey/compare/v1.62.3...v1.62.4) (2026-12-14)
+
+
+### Bug Fixes
+
+* **trmnl:** larger X rows and conditional next-name size in Birthdays ([8ab1d3b](https://github.com/martynvdijke/datey/commit/8ab1d3ba86f741f5ba5f99a89d414228947685fb))
+
 ## [1.62.3](https://github.com/martynvdijke/datey/compare/v1.62.2...v1.62.3) (2026-12-14)
 
 ## [1.62.2](https://github.com/martynvdijke/datey/compare/v1.62.1...v1.62.2) (2026-12-13)
