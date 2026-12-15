@@ -1,3 +1,10 @@
+# [1.63.0](https://github.com/martynvdijke/datey/compare/v1.62.6...v1.63.0) (2026-12-15)
+
+
+### Features
+
+* **ui:** surface orphaned pages, compose filters and self-host assets ([ee10aba](https://github.com/martynvdijke/datey/commit/ee10aba42078136eeb2e1136167f12ef23d2b586))
+
 ## [1.62.6](https://github.com/martynvdijke/datey/compare/v1.62.5...v1.62.6) (2026-12-14)
 
 
