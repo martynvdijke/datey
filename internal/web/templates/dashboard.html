@@ -64,21 +64,23 @@
 <!-- Date Finder -->
 <div class="card date-finder-card mb-4">
   <div class="card-body">
-    <div class="row align-items-center">
+    <form method="GET" action="/" class="row align-items-center"
+          hx-get="/" hx-trigger="change from:#reminder-days" hx-target="#events-content"
+          hx-select="#events-content" hx-push-url="true">
       <div class="col-lg-8">
         <label for="reminder-days" class="form-label mb-2">
           {{T "dashboard.show_within"}} <span id="days-label" class="fw-semibold">{{.ReminderDays}}</span> {{T "dashboard.days"}}
         </label>
-        <input type="range" class="form-range" id="reminder-days" min="1" max="365" value="{{.ReminderDays}}"
-               hx-get="/" hx-trigger="change" hx-target="#events-content" hx-select="#events-content"
-               hx-vals='{"days": "{{.ReminderDays}}"}'
-               oninput="document.getElementById('days-label').textContent = this.value;
-                       this.setAttribute('hx-vals', JSON.stringify({days: this.value}));">
+        <div class="d-flex align-items-center gap-2">
+          <input type="range" class="form-range" id="reminder-days" name="days" min="1" max="365" value="{{.ReminderDays}}"
+                 oninput="document.getElementById('days-label').textContent = this.value;">
+          <button type="submit" class="btn btn-sm btn-outline-primary">{{T "dashboard.apply"}}</button>
+        </div>
       </div>
       <div class="col-lg-4 text-lg-end mt-2 mt-lg-0">
         <span class="text-muted small">{{T "dashboard.range_hint"}}</span>
       </div>
-    </div>
+    </form>
   </div>
 </div>
 

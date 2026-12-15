@@ -133,6 +133,7 @@ func (h *Handler) renderPortablePage(w http.ResponseWriter, r *http.Request, sta
 	data := h.baseData(r, title)
 	view.CSRFToken = csrfTokenFromContext(r.Context())
 	data["Title"] = title
+	data["SettingsTab"] = "portable"
 	data["View"] = view
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

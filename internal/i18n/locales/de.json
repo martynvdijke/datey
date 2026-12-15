@@ -311,5 +311,7 @@
   "notifications.fcm_not_configured": "FCM: nicht konfiguriert — Android-Push wurde vom Server-Administrator nicht aktiviert.",
   "notifications.newitems_title": "Hinweise zu neuen Einträgen",
   "notifications.newitems_help": "Werde benachrichtigt, wenn jemand anderes eine neue Person oder ein neues Ereignis hinzufügt.",
-  "notifications.newitems_enable": "Bei neuen Einträgen benachrichtigen"
+  "notifications.newitems_enable": "Bei neuen Einträgen benachrichtigen",
+  "nav.htmx_unavailable": "Interaktive Funktionen sind nicht verfügbar, weil das Skript nicht geladen wurde. Navigation und Formulare funktionieren weiterhin.",
+  "dashboard.apply": "Anwenden"
 }

@@ -2,23 +2,7 @@
 <h1 class="mb-4">Settings</h1>
 
 <!-- Tab Navigation -->
-<ul class="nav nav-tabs">
-  <li class="nav-item">
-    <a class="nav-link {{if eq .SettingsTab "notifications"}}active{{end}}" href="/settings">Notifications</a>
-  </li>
-  <li class="nav-item">
-    <a class="nav-link {{if eq .SettingsTab "config"}}active{{end}}" href="/settings/config">Configuration</a>
-  </li>
-  <li class="nav-item">
-    <a class="nav-link {{if eq .SettingsTab "logs"}}active{{end}}" href="/settings/logs">Logs</a>
-  </li>
-  <li class="nav-item">
-    <a class="nav-link {{if eq .SettingsTab "backup"}}active{{end}}" href="/settings/backup">Backups</a>
-  </li>
-  <li class="nav-item">
-    <a class="nav-link" href="/settings/api-tokens">API Tokens</a>
-  </li>
-</ul>
+{{template "settingsTabs" .}}
 
 <div class="tab-content mt-3">
   {{if eq .SettingsTab "notifications"}}

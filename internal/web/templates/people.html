@@ -1,10 +1,12 @@
 {{define "content"}}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="mb-0">{{T "people.title"}}</h1>
-  <div class="btn-group">
+  <div class="btn-group flex-wrap">
     <a href="/people/new" class="btn btn-primary">{{T "people.add_person"}}</a>
     <button type="button" class="btn btn-outline-secondary" onclick="document.getElementById('import-form').classList.toggle('d-none')">{{T "people.import_vcard"}}</button>
+    <a href="/people/import/csv" class="btn btn-outline-secondary">Import CSV</a>
     <a href="/people/export" class="btn btn-outline-secondary">{{T "people.export_all"}}</a>
+    <a href="/data-quality" class="btn btn-outline-secondary">Data quality</a>
   </div>
 </div>
 <form id="import-form" action="/people/import" method="POST" enctype="multipart/form-data"
@@ -25,20 +27,21 @@
 <div class="row mb-3">
   <div class="col-md-6">
     <div class="input-group">
-      <input type="search" class="form-control" name="q" placeholder="{{T "people.search_placeholder"}}" aria-label="Search people" hx-get="/people" hx-trigger="keyup changed delay:300ms" hx-target="#people-grid" hx-select="#people-grid" hx-indicator="#search-spinner">
+      <input type="search" class="form-control" id="people-search" name="q" value="{{.Query}}" placeholder="{{T "people.search_placeholder"}}" aria-label="Search people" hx-get="/people" hx-trigger="keyup changed delay:300ms" hx-target="#people-grid" hx-select="#people-grid" hx-include="#people-group-filter, #people-tag-filter" hx-indicator="#search-spinner">
       <span class="input-group-text" id="search-spinner">
         <span class="search-spinner htmx-indicator"></span>
       </span>
     </div>
   </div>
   <div class="col-md-3">
-    <select class="form-select" name="group" aria-label="Filter by group" hx-get="/people" hx-trigger="change" hx-target="#people-grid" hx-select="#people-grid">
+    <select class="form-select" id="people-group-filter" name="group" aria-label="Filter by group" hx-get="/people" hx-trigger="change" hx-target="#people-grid" hx-select="#people-grid" hx-include="#people-search, #people-tag-filter">
       <option value="">{{T "people.all_groups"}}</option>
       {{range .Groups}}
         <option value="{{.ID}}"{{if eq $.GroupID (printf "%d" .ID)}} selected{{end}}>{{.Name}}</option>
       {{end}}
     </select>
   </div>
+  <input type="hidden" id="people-tag-filter" name="tag" value="{{.TagFilter}}">
 </div>
 {{if .TagFilter}}<div class="mb-2"><span class="small text-muted">{{T "people.filtering_by_tag"}} <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">{{.TagFilter}}</span> <a href="/people" class="ms-1 small">{{T "people.clear"}}</a></span></div>{{end}}
 <div id="people-grid">

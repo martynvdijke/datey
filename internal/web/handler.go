@@ -423,9 +423,21 @@ func (h *Handler) dashboard(w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
 	reminderDays := h.cfg.ReminderDays
 
-	// Allow query param override for date finder
+	// Allow query param override for date finder and remember the last
+	// chosen range in a cookie so a later visit to "/" keeps it.
 	if daysStr := r.URL.Query().Get("days"); daysStr != "" {
 		if days, err := strconv.Atoi(daysStr); err == nil && days >= 1 && days <= 365 {
+			reminderDays = days
+			http.SetCookie(w, &http.Cookie{
+				Name:     "datey_days",
+				Value:    strconv.Itoa(days),
+				Path:     "/",
+				MaxAge:   365 * 24 * 60 * 60,
+				SameSite: http.SameSiteLaxMode,
+			})
+		}
+	} else if c, err := r.Cookie("datey_days"); err == nil {
+		if days, err := strconv.Atoi(c.Value); err == nil && days >= 1 && days <= 365 {
 			reminderDays = days
 		}
 	}
@@ -837,8 +849,10 @@ func inferActiveNav(path string) string {
 		return "calendar"
 	case path == "/stats" || hasPrefix(path, "/stats"):
 		return "stats"
-	case hasPrefix(path, "/settings") || hasPrefix(path, "/logs") || hasPrefix(path, "/users"):
+	case hasPrefix(path, "/settings") || hasPrefix(path, "/logs") || hasPrefix(path, "/users") || hasPrefix(path, "/recurring-rules"):
 		return "settings"
+	case hasPrefix(path, "/data-quality"):
+		return "people"
 	default:
 		return ""
 	}

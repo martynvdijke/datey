@@ -311,5 +311,7 @@
   "notifications.fcm_not_configured": "FCM: not configured — the server admin has not enabled Android push.",
   "notifications.newitems_title": "New item alerts",
   "notifications.newitems_help": "Get notified when someone else adds a new person or event.",
-  "notifications.newitems_enable": "Notify me about new items"
+  "notifications.newitems_enable": "Notify me about new items",
+  "nav.htmx_unavailable": "Interactive features are unavailable because the script did not load. Basic navigation and forms still work.",
+  "dashboard.apply": "Apply"
 }

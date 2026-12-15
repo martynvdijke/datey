@@ -47,15 +47,17 @@ func (h *Handler) listRecurringRules(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.render(w, r, "recurring_rule_list.html", map[string]any{
-		"Title": "Datey - Recurring Rules",
-		"Rules": rows,
+		"Title":       "Datey - Recurring Rules",
+		"SettingsTab": "recurring-rules",
+		"Rules":       rows,
 	})
 }
 
 func (h *Handler) newRecurringRuleForm(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, "recurring_rule_form.html", map[string]any{
-		"Title":    "Datey - New Recurring Rule",
-		"FormData": map[string]string{},
+		"Title":       "Datey - New Recurring Rule",
+		"SettingsTab": "recurring-rules",
+		"FormData":    map[string]string{},
 	})
 }
 
@@ -203,9 +205,10 @@ func (h *Handler) createRecurringRule(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) renderRecurringRuleForm(w http.ResponseWriter, r *http.Request, errs map[string]string, form map[string]string) {
 	h.render(w, r, "recurring_rule_form.html", map[string]any{
-		"Title":    "Datey - New Recurring Rule",
-		"Errors":   errs,
-		"FormData": form,
+		"Title":       "Datey - New Recurring Rule",
+		"SettingsTab": "recurring-rules",
+		"Errors":      errs,
+		"FormData":    form,
 	})
 }
 

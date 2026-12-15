@@ -43,15 +43,16 @@ func (h *Handler) auditLog(w http.ResponseWriter, r *http.Request) {
 	hasNext := (offset + limit) < total
 	hasPrev := page > 0
 	h.render(w, r, "audit.html", map[string]any{
-		"Title":   "Datey - Audit Log",
-		"Entries": entries,
-		"Total":   total,
-		"Page":    page,
-		"HasNext": hasNext,
-		"HasPrev": hasPrev,
-		"Actor":   actor,
-		"Action":  action,
-		"From":    fromStr,
-		"To":      toStr,
+		"Title":       "Datey - Audit Log",
+		"SettingsTab": "audit",
+		"Entries":     entries,
+		"Total":       total,
+		"Page":        page,
+		"HasNext":     hasNext,
+		"HasPrev":     hasPrev,
+		"Actor":       actor,
+		"Action":      action,
+		"From":        fromStr,
+		"To":          toStr,
 	})
 }

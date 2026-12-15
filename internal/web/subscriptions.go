@@ -32,6 +32,7 @@ func (h *Handler) renderSubscriptions(w http.ResponseWriter, r *http.Request, er
 
 	data := map[string]any{
 		"Title":         i18n.T(localeFromRequest(r), "subscriptions.title"),
+		"SettingsTab":   "subscriptions",
 		"Subscriptions": subs,
 		"FormName":      formName,
 		"FormURL":       formURL,
