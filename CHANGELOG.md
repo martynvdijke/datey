@@ -1,3 +1,10 @@
+## [1.63.1](https://github.com/martynvdijke/datey/compare/v1.63.0...v1.63.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **deps:** update module golang.org/x/crypto to v0.62.0 ([#117](https://github.com/martynvdijke/datey/issues/117)) ([a926fb3](https://github.com/martynvdijke/datey/commit/a926fb337d907ab26ba77513a8beb1a204c5f700))
+
 # [1.63.0](https://github.com/martynvdijke/datey/compare/v1.62.6...v1.63.0) (2026-12-15)
 
 
