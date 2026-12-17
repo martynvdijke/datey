@@ -68,7 +68,7 @@ func (f *fakeMobileOIDCProvider) handle(w http.ResponseWriter, r *http.Request) 
 				"kid": "test",
 				"use": "sig",
 				"alg": "RS256",
-				"n":   testB64URL(f.key.PublicKey.N.Bytes()),
+				"n":   testB64URL(f.key.N.Bytes()),
 				"e":   testB64URL(e),
 			}},
 		})

@@ -193,8 +193,8 @@ func SetCookieWithTTL(w http.ResponseWriter, token string, secure bool, ttl time
 	})
 }
 
-// SetCookieWithRefresh sets the session cookie for this store's TTL (MaxAge and
-// Expires reflect SESSION_TTL).
+// SetCookie sets the session cookie for this store's TTL (MaxAge and Expires
+// reflect SESSION_TTL).
 func (s *Store) SetCookie(w http.ResponseWriter, token string, secure bool) {
 	SetCookieWithTTL(w, token, secure, s.TTL())
 }
