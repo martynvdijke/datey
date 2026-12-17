@@ -61,8 +61,8 @@ github.com/hablullah/go-juliandays v1.0.0 h1:A8YM7wIj16SzlKT0SRJc9CD29iiaUzpBLzh
 github.com/hablullah/go-juliandays v1.0.0/go.mod h1:0JOYq4oFOuDja+oospuc61YoX+uNEn7Z6uHYTbBzdGc=
 github.com/hashicorp/hcl/v2 v2.18.1 h1:6nxnOJFku1EuSawSD81fuviYUV8DxFr3fp2dUi3ZYSo=
 github.com/hashicorp/hcl/v2 v2.18.1/go.mod h1:ThLC89FV4p9MPW804KVbe/cEXoQ8NZEh+JtMeeGErHE=
-github.com/hebcal/hebcal-go v0.80.1 h1:T/RWQqkQKLls2ArjRLrlTmE3acTMJySrricY3w16+5Y=
-github.com/hebcal/hebcal-go v0.80.1/go.mod h1:XE/RSjLZGwPZwo7wge4jPncCkvtOzUpuT4WsOeVg/rE=
+github.com/hebcal/hebcal-go v0.81.0 h1:vPJfdKWk9tGsDSvalC1Q1WukcNS+BvxW2+TXuvuFoTw=
+github.com/hebcal/hebcal-go v0.81.0/go.mod h1:XE/RSjLZGwPZwo7wge4jPncCkvtOzUpuT4WsOeVg/rE=
 github.com/kr/pretty v0.3.0 h1:WgNl7dwNpEZ6jJ9k1snq4pZsg7DOEN8hP9Xw0Tsjwk0=
 github.com/kr/pretty v0.3.0/go.mod h1:640gp4NfQd8pI5XOwp5fnNeVWj67G7CFk/SaSQn7NBk=
 github.com/kr/text v0.2.0 h1:5Nx0Ya0ZqY2ygV366QzturHI13Jq95ApcVaJBhpS+AY=
