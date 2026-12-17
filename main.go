@@ -26,7 +26,7 @@ import (
 	"github.com/riandyrn/otelchi"
 )
 
-const Version = "1.63.1"
+const Version = "1.63.2"
 
 func main() {
 	cfg, err := config.Load()

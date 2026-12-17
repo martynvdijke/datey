@@ -1,3 +1,11 @@
+## [1.63.2](https://github.com/martynvdijke/datey/compare/v1.63.1...v1.63.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* **auth:** persist sessions for 90 days and use browser OIDC on Android ([0b8444b](https://github.com/martynvdijke/datey/commit/0b8444bc8f980f2f806d313ff304a33a3208a5d3))
+* **lint:** satisfy staticcheck in session and OIDC tests ([978123d](https://github.com/martynvdijke/datey/commit/978123d1d3632f8177c5994f27d839850e82a97c))
+
 ## [1.63.1](https://github.com/martynvdijke/datey/compare/v1.63.0...v1.63.1) (2026-12-16)
 
 
