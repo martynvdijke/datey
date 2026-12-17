@@ -154,6 +154,11 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 
 	r.Post("/api/telegram/webhook", h.telegramWebhook)
 
+	// Mobile OIDC handoff exchange. Public and outside the CSRF/SetupRedirect
+	// group: the one-time code is the proof of login and no session cookie
+	// exists yet when the app calls this endpoint.
+	r.Post("/api/auth/mobile/exchange", h.mobileAuthExchange)
+
 	// Versioned JSON write API — bearer API token or session cookie.
 	// Own group: BearerAuth → APIAuthJSON (JSON 401) → CSRF. APIAuthJSON must
 	// run before CSRF so unauthenticated calls get 401 instead of an HTML 403.

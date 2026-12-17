@@ -131,6 +131,21 @@ class ApiClient {
 
   Future<Response<dynamic>> getOidcStatus() => dio.get('/api/auth/oidc/status');
 
+  /// Exchanges the one-time code from the system-browser OIDC callback for a
+  /// regular session token. The server also sets the `session` cookie.
+  Future<String> exchangeMobileCode(String code) async {
+    final resp = await dio.post(
+      '/api/auth/mobile/exchange',
+      data: {'code': code},
+      options: Options(contentType: Headers.jsonContentType),
+    );
+    if (resp.statusCode == 200 && resp.data is Map) {
+      final session = (resp.data as Map)['session'];
+      if (session is String && session.isNotEmpty) return session;
+    }
+    throw _apiError(resp, 'Single sign-on could not be completed. Try again.');
+  }
+
   /// Download the requester's attributable account data as JSON.
   Future<Map<String, dynamic>> exportAccount() async {
     final resp = await dio.get('/api/v1/me/export');
@@ -184,7 +199,12 @@ class ApiClient {
 
   /// Checks whether a server advertises OIDC support without sending the
   /// stored session cookie. Used while the user is still typing a server URL.
+  @visibleForTesting
+  static Future<bool> Function(String baseUrl)? oidcStatusProbeOverride;
+
   static Future<bool> oidcEnabledAt(String baseUrl) async {
+    final override = oidcStatusProbeOverride;
+    if (override != null) return override(baseUrl);
     try {
       final probe = Dio(BaseOptions(
         baseUrl: baseUrl,

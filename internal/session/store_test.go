@@ -2,12 +2,15 @@ package session
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
 	"entgo.io/ent/dialect"
+	"github.com/datey/datey/ent"
 	"github.com/datey/datey/ent/enttest"
 	"github.com/datey/datey/ent/user"
 	_ "github.com/mattn/go-sqlite3"
@@ -197,8 +200,11 @@ func TestCookie_SetCookie(t *testing.T) {
 	if !c.Secure {
 		t.Error("expected Secure")
 	}
-	if c.MaxAge != 60*60*24*30 {
-		t.Errorf("expected MaxAge %d, got %d", 60*60*24*30, c.MaxAge)
+	if c.MaxAge != int(DefaultTTL.Seconds()) {
+		t.Errorf("expected MaxAge %d, got %d", int(DefaultTTL.Seconds()), c.MaxAge)
+	}
+	if c.Expires.IsZero() {
+		t.Error("expected Expires to be set")
 	}
 }
 
@@ -240,4 +246,141 @@ func TestCookie_ReadCookie_Missing(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error for missing cookie")
 	}
+}
+
+func TestTTLFromEnv(t *testing.T) {
+	t.Run("default", func(t *testing.T) {
+		t.Setenv("SESSION_TTL", "")
+		if got := TTLFromEnv(); got != DefaultTTL {
+			t.Fatalf("got %v, want %v", got, DefaultTTL)
+		}
+	})
+	t.Run("valid", func(t *testing.T) {
+		t.Setenv("SESSION_TTL", "72h")
+		if got := TTLFromEnv(); got != 72*time.Hour {
+			t.Fatalf("got %v, want 72h", got)
+		}
+	})
+	for _, raw := range []string{"nonsense", "0s", "-1h"} {
+		t.Run("fallback "+raw, func(t *testing.T) {
+			t.Setenv("SESSION_TTL", raw)
+			if got := TTLFromEnv(); got != DefaultTTL {
+				t.Fatalf("got %v, want %v", got, DefaultTTL)
+			}
+		})
+	}
+}
+
+func TestCreate_UsesConfiguredTTL(t *testing.T) {
+	store := NewStoreWithTTL(newTestSessionStoreClient(t), 12*time.Hour)
+	userID := seedUser(t, store)
+	before := time.Now()
+	token, err := store.Create(context.Background(), userID)
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	sess, err := store.GetByToken(context.Background(), token)
+	if err != nil {
+		t.Fatalf("GetByToken: %v", err)
+	}
+	want := before.Add(12 * time.Hour)
+	if diff := sess.ExpiresAt.Sub(want); diff < -time.Minute || diff > time.Minute {
+		t.Fatalf("expires_at = %v, want near %v", sess.ExpiresAt, want)
+	}
+}
+
+func TestSetCookie_UsesConfiguredTTL(t *testing.T) {
+	store := NewStoreWithTTL(newTestSessionStoreClient(t), 2*time.Hour)
+	w := httptest.NewRecorder()
+	store.SetCookie(w, "tok", false)
+	cookies := w.Result().Cookies()
+	if len(cookies) != 1 {
+		t.Fatalf("expected 1 cookie, got %d", len(cookies))
+	}
+	if cookies[0].MaxAge != 7200 {
+		t.Fatalf("MaxAge = %d, want 7200", cookies[0].MaxAge)
+	}
+	if cookies[0].Expires.IsZero() {
+		t.Fatal("expected Expires to be set")
+	}
+}
+
+func TestGetByToken_SlidingExpiration(t *testing.T) {
+	store := NewStoreWithTTL(newTestSessionStoreClient(t), 24*time.Hour)
+	userID := seedUser(t, store)
+	token, err := store.Create(context.Background(), userID)
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	sess, err := store.GetByToken(context.Background(), token)
+	if err != nil {
+		t.Fatalf("GetByToken: %v", err)
+	}
+
+	// Move expiry inside the second half of the TTL: lookup must extend it.
+	soon := time.Now().Add(2 * time.Hour)
+	if err := store.client.Session.UpdateOneID(sess.ID).SetExpiresAt(soon).Exec(context.Background()); err != nil {
+		t.Fatalf("set expires_at: %v", err)
+	}
+	before := time.Now()
+	extendedSess, extended, err := store.GetByTokenWithRefresh(context.Background(), token)
+	if err != nil {
+		t.Fatalf("GetByTokenWithRefresh: %v", err)
+	}
+	if !extended {
+		t.Fatal("expected session to be extended")
+	}
+	wantMin := before.Add(24 * time.Hour).Add(-time.Minute)
+	wantMax := before.Add(24 * time.Hour).Add(time.Minute)
+	if extendedSess.ExpiresAt.Before(wantMin) || extendedSess.ExpiresAt.After(wantMax) {
+		t.Fatalf("extended expiry = %v, want near %v", extendedSess.ExpiresAt, before.Add(24*time.Hour))
+	}
+	// Persisted in the database too.
+	reloaded, err := store.client.Session.Get(context.Background(), sess.ID)
+	if err != nil {
+		t.Fatalf("reload session: %v", err)
+	}
+	if !reloaded.ExpiresAt.After(soon.Add(20 * time.Hour)) {
+		t.Fatalf("db expiry not extended: %v", reloaded.ExpiresAt)
+	}
+
+	// A fresh session (remaining > TTL/2) is not extended.
+	_, extended, err = store.GetByTokenWithRefresh(context.Background(), token)
+	if err != nil {
+		t.Fatalf("GetByTokenWithRefresh second: %v", err)
+	}
+	if extended {
+		t.Fatal("fresh session should not be extended")
+	}
+}
+
+func TestGetByToken_ExpiredRejectedAndDeleted(t *testing.T) {
+	store := NewStoreWithTTL(newTestSessionStoreClient(t), 24*time.Hour)
+	userID := seedUser(t, store)
+	raw, hash, err := GenerateToken()
+	if err != nil {
+		t.Fatalf("GenerateToken: %v", err)
+	}
+	sess, err := store.client.Session.Create().
+		SetTokenHash(hash).
+		SetUserID(userID).
+		SetExpiresAt(time.Now().Add(-time.Minute)).
+		SetCreatedAt(time.Now().Add(-25 * time.Hour)).
+		Save(context.Background())
+	if err != nil {
+		t.Fatalf("create expired session: %v", err)
+	}
+	if _, err := store.GetByToken(context.Background(), raw); err == nil {
+		t.Fatal("expected expired session error")
+	}
+	if _, err := store.client.Session.Get(context.Background(), sess.ID); err == nil {
+		t.Fatal("expected expired session to be deleted")
+	}
+}
+
+func newTestSessionStoreClient(t *testing.T) *ent.Client {
+	t.Helper()
+	client := enttest.Open(t, dialect.SQLite, fmt.Sprintf("file:%s?mode=memory&cache=shared&_fk=1", strings.ReplaceAll(t.Name(), "/", "_")))
+	t.Cleanup(func() { client.Close() })
+	return client
 }

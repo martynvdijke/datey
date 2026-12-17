@@ -15,7 +15,7 @@ dependencies:
   cached_network_image: ^4.0.0
   flutter_secure_storage: ^11.0.0
   url_launcher: ^6.2.6
-  webview_flutter: ^4.14.1
+  flutter_web_auth_2: ^6.0.0
   intl: ^0.20.2
   # Android push notifications (FCM). Firebase is only initialised at runtime
   # when android/app/google-services.json was present at build time; see

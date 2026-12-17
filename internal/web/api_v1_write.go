@@ -56,10 +56,13 @@ func (h *Handler) APIAuthJSON(next http.Handler) http.Handler {
 			writeAPIError(w, http.StatusUnauthorized, "unauthorized", "Not authenticated")
 			return
 		}
-		sess, err := h.sessions.GetByToken(r.Context(), token)
+		sess, extended, err := h.sessions.GetByTokenWithRefresh(r.Context(), token)
 		if err != nil {
 			writeAPIError(w, http.StatusUnauthorized, "unauthorized", "Not authenticated")
 			return
+		}
+		if extended {
+			h.sessions.SetCookie(w, token, oidcSecure(r))
 		}
 		u, err := h.users.GetByID(r.Context(), sess.Edges.User.ID)
 		if err != nil {

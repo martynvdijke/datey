@@ -240,6 +240,64 @@ void main() {
     });
   });
 
+  group('exchangeMobileCode', () {
+    test('POSTs the one-time code and returns the session token', () async {
+      String? capturedPath;
+      String? capturedMethod;
+      dynamic capturedData;
+      final dio = Dio();
+      dio.interceptors.add(InterceptorsWrapper(onRequest: (o, h) {
+        capturedPath = o.path;
+        capturedMethod = o.method;
+        capturedData = o.data;
+        h.resolve(Response(
+          requestOptions: o,
+          statusCode: 200,
+          data: {'session': 'exchanged-session'},
+        ));
+      }));
+      final client = ApiClient(
+        storage: FakeStorageService(),
+        dioOverride: dio,
+        baseUrl: 'https://example.com',
+      );
+
+      final session = await client.exchangeMobileCode('one-time-code');
+
+      expect(capturedPath, '/api/auth/mobile/exchange');
+      expect(capturedMethod, 'POST');
+      expect(capturedData, {'code': 'one-time-code'});
+      expect(session, 'exchanged-session');
+    });
+
+    test('throws the server message when the exchange is rejected', () async {
+      final dio = Dio();
+      dio.interceptors.add(InterceptorsWrapper(onRequest: (o, h) {
+        h.resolve(Response(
+          requestOptions: o,
+          statusCode: 400,
+          data: {'error': 'invalid_code', 'message': 'Invalid or expired sign-in code'},
+        ));
+      }));
+      final client = ApiClient(
+        storage: FakeStorageService(),
+        dioOverride: dio,
+        baseUrl: 'https://example.com',
+      );
+
+      await expectLater(
+        client.exchangeMobileCode('used-code'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.message,
+            'message',
+            contains('Invalid or expired sign-in code'),
+          ),
+        ),
+      );
+    });
+  });
+
   group('authConfigAt', () {
     tearDown(() => ApiClient.authConfigProbeOverride = null);
 

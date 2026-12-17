@@ -25,7 +25,7 @@ class StorageService {
     }
   }
 
-  /// Store a session captured outside the HTTP client (e.g. the OIDC WebView)
+  /// Store a session obtained outside the HTTP client (e.g. the OIDC handoff)
   /// and drop any CSRF token that belonged to the previous session.
   Future<void> saveSession(String session) async {
     await setSession(session);

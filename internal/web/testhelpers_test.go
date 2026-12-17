@@ -2,13 +2,16 @@ package web
 
 import (
 	"context"
+	"database/sql"
 	"testing"
 
 	"entgo.io/ent/dialect"
+	entsql "entgo.io/ent/dialect/sql"
 	"github.com/datey/datey/ent"
 	"github.com/datey/datey/ent/enttest"
 	"github.com/datey/datey/ent/user"
 	"github.com/datey/datey/internal/config"
+	"github.com/datey/datey/internal/db"
 	"github.com/datey/datey/internal/logstore"
 	"github.com/datey/datey/internal/notifier"
 	_ "github.com/mattn/go-sqlite3"
@@ -16,8 +19,20 @@ import (
 
 func newTestWebHandler(t *testing.T) *Handler {
 	t.Helper()
-	client := enttest.Open(t, dialect.SQLite, "file:test_web_handler?mode=memory&cache=shared&_fk=1")
-	t.Cleanup(func() { client.Close() })
+	dsn := "file:test_web_handler?mode=memory&cache=shared&_fk=1&_timeout=5000"
+	sqlDB, err := sql.Open("sqlite3", dsn)
+	if err != nil {
+		t.Fatalf("open sqlite: %v", err)
+	}
+	client := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.SQLite, sqlDB)))
+	db.RegisterSQLDB(client, sqlDB)
+	t.Cleanup(func() {
+		client.Close()
+		sqlDB.Close()
+	})
+	if err := client.Schema.Create(context.Background()); err != nil {
+		t.Fatalf("migrate schema: %v", err)
+	}
 	cfg := &config.Config{ReminderDays: 7, SchedulerCatchup: true}
 	reg := notifier.NewRegistry()
 	store := logstore.NewStore(100)

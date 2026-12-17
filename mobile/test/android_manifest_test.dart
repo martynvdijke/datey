@@ -65,13 +65,24 @@ void main() {
     }
   });
 
-  test('main activity exposes the WebView cookie bridge used by OIDC', () {
-    final activity = File(
-      'android/app/src/main/kotlin/xyz/vandijke/datey/MainActivity.kt',
-    ).readAsStringSync();
-    expect(activity, contains('xyz.vandijke.datey/cookies'));
-    expect(activity, contains('"getCookies"'));
-    expect(activity, contains('"clearCookies"'));
+  test('main activity uses an empty task affinity for the auth callback', () {
+    final mainActivityStart = manifest.indexOf('android:name=".MainActivity"');
+    final callbackStart = manifest.indexOf('CallbackActivity');
+    expect(mainActivityStart, greaterThanOrEqualTo(0));
+    final mainActivityTag = manifest.substring(mainActivityStart, callbackStart);
+    expect(mainActivityTag, contains('android:taskAffinity=""'));
+  });
+
+  test('manifest registers the system-browser OIDC callback activity', () {
+    expect(
+      manifest,
+      contains('android:name="com.linusu.flutter_web_auth_2.CallbackActivity"'),
+    );
+    expect(manifest, contains('android:exported="true"'));
+    expect(manifest, contains('android:scheme="datey"'));
+    expect(manifest, contains('android:host="auth"'));
+    expect(manifest, contains('android.intent.action.VIEW'));
+    expect(manifest, contains('android.intent.category.BROWSABLE'));
   });
 
   test('release build wires key.properties signing with a debug fallback', () {

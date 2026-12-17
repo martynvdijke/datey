@@ -1,12 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_client.dart';
+import '../services/oidc_browser_login.dart';
 import '../services/storage_service.dart';
 import '../utils/validators.dart';
-import 'oidc_webview_screen.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -118,16 +119,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     });
   }
 
-  /// Best-effort removal of stale WebView cookies (including any previous
-  /// Datey session) before a new OIDC flow starts.
-  Future<void> _clearWebViewCookies() async {
-    try {
-      await OidcWebViewScreen.cookieChannel.invokeMethod<void>('clearCookies');
-    } catch (_) {
-      // Older hosts may not implement the channel; the flow can still work.
-    }
-  }
-
   Future<void> _testConnection() async {
     final raw = _urlCtrl.text.trim();
     final err = validateServerUrl(raw);
@@ -229,19 +220,31 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     String? session;
     try {
       await storage.setBaseUrl(baseUrl);
-      await _clearWebViewCookies();
       if (!mounted) return;
-      session = await Navigator.of(context).push<String>(
-        MaterialPageRoute(
-          builder: (_) => OidcWebViewScreen(baseUrl: baseUrl),
-        ),
-      );
+      session = await OidcBrowserLogin.run(baseUrl: baseUrl, storage: storage);
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      if (e.code == 'CANCELED') return;
+      setState(() => _loginError = 'Single sign-on failed. Please try again.');
+      return;
+    } on OidcException catch (e) {
+      if (!mounted) return;
+      setState(() => _loginError = e.message);
+      return;
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _loginError = e.message);
+      return;
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loginError = 'Single sign-on failed. Please try again.');
+      return;
     } finally {
       if (mounted) setState(() => _loggingIn = false);
     }
     if (!mounted) return;
-    // The user backed out of the WebView: return to the form silently.
-    if (session == null || session.isEmpty) return;
+    // The user backed out of the browser: return to the form silently.
+    if (session.isEmpty) return;
     await storage.saveSession(session);
     final ok = await ref.read(authStateProvider.notifier).validateSession();
     if (!mounted) return;

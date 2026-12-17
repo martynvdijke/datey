@@ -48,6 +48,8 @@ services:
       - OIDC_CLIENT_SECRET_FILE=
       - OIDC_REDIRECT_URL=
       - OIDC_SCOPES=openid email profile groups
+      # Sliding session lifetime (Go duration; default 2160h = 90 days).
+      - SESSION_TTL=2160h
       # Database Backup
       - BACKUP_DIR=/db/backups
       - BACKUP_RETENTION_DAYS=30

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:datey/screens/onboarding_screen.dart';
 import 'package:datey/services/api_client.dart';
+import 'package:datey/services/oidc_browser_login.dart';
 import 'package:datey/services/storage_service.dart';
 
 Future<void> _pumpOnboarding(WidgetTester tester) async {
@@ -95,5 +96,39 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('public account'), findsOneWidget);
+  });
+
+  testWidgets('Continue with SSO opens the mobile OIDC login in the system browser', (tester) async {
+    ApiClient.oidcStatusProbeOverride = (_) async => true;
+    ApiClient.authConfigProbeOverride = (_) async => {'demo': {'enabled': false}};
+    addTearDown(() {
+      ApiClient.oidcStatusProbeOverride = null;
+      ApiClient.authConfigProbeOverride = null;
+      OidcBrowserLogin.authenticateOverride = null;
+    });
+    String? openedUrl;
+    String? openedScheme;
+    OidcBrowserLogin.authenticateOverride = ({
+      required String url,
+      required String callbackUrlScheme,
+    }) async {
+      openedUrl = url;
+      openedScheme = callbackUrlScheme;
+      return 'datey://auth?error=missing%20state%20cookie';
+    };
+    FlutterSecureStorage.setMockInitialValues({});
+    await _pumpOnboarding(tester);
+
+    final ssoButton = find.widgetWithText(OutlinedButton, 'Continue with SSO');
+    expect(ssoButton, findsOneWidget);
+    await tester.ensureVisible(ssoButton);
+    await tester.pumpAndSettle();
+    await tester.tap(ssoButton);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(openedUrl, 'https://datey.vandijke.xyz/api/auth/oidc/login?mobile=1');
+    expect(openedScheme, 'datey');
+    expect(find.textContaining('missing state cookie'), findsOneWidget);
   });
 }

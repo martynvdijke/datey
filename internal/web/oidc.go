@@ -24,9 +24,17 @@ const (
 	oidcStateCookie    = "oidc_state"
 	oidcNonceCookie    = "oidc_nonce"
 	oidcVerifierCookie = "oidc_verifier"
+	oidcMobileCookie   = "oidc_mobile"
 	oidcCookieMaxAge   = 600 // 10 minutes — just long enough to finish the IdP round-trip
 	oidcAdminGroup     = "admins"
 )
+
+// oidcIsMobile reports whether the current OIDC flow was started by the mobile
+// app (the ?mobile=1 flag is remembered in a short-lived HttpOnly cookie).
+func oidcIsMobile(r *http.Request) bool {
+	c, err := r.Cookie(oidcMobileCookie)
+	return err == nil && c.Value == "1"
+}
 
 // oidcProvider caches the discovered provider (JWKS, endpoints) after the
 // first successful discovery so logins don't re-fetch on every request.
@@ -153,6 +161,11 @@ func (h *Handler) oidcLogin(w http.ResponseWriter, r *http.Request) {
 	oidcSetCookie(w, r, oidcStateCookie, state)
 	oidcSetCookie(w, r, oidcNonceCookie, nonce)
 	oidcSetCookie(w, r, oidcVerifierCookie, verifier)
+	if r.URL.Query().Get("mobile") == "1" {
+		oidcSetCookie(w, r, oidcMobileCookie, "1")
+	} else {
+		oidcClearCookie(w, oidcMobileCookie)
+	}
 
 	authURL := h.oidcOAuthConfig(r, provider).AuthCodeURL(state,
 		oauth2.SetAuthURLParam("code_challenge", oauth2.S256ChallengeFromVerifier(verifier)),
@@ -169,12 +182,18 @@ func (h *Handler) oidcCallback(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	mobile := oidcIsMobile(r)
 	fail := func(reason string) {
 		h.auditRecord(r, "auth.login_failure", "oidc")
 		slog.Warn("oidc: login rejected", "reason", reason)
 		oidcClearCookie(w, oidcStateCookie)
 		oidcClearCookie(w, oidcNonceCookie)
 		oidcClearCookie(w, oidcVerifierCookie)
+		oidcClearCookie(w, oidcMobileCookie)
+		if mobile {
+			http.Redirect(w, r, mobileAuthCallbackURL+"?error="+url.QueryEscape(reason), http.StatusFound)
+			return
+		}
 		http.Redirect(w, r, "/login?error=Single+sign-on+login+failed", http.StatusSeeOther)
 	}
 
@@ -259,6 +278,18 @@ func (h *Handler) oidcCallback(w http.ResponseWriter, r *http.Request) {
 	oidcClearCookie(w, oidcStateCookie)
 	oidcClearCookie(w, oidcNonceCookie)
 	oidcClearCookie(w, oidcVerifierCookie)
+	oidcClearCookie(w, oidcMobileCookie)
+
+	if mobile {
+		code, err := h.createMobileAuthCode(r.Context(), u.ID)
+		if err != nil {
+			slog.Error("oidc: create mobile auth code", "error", err)
+			http.Redirect(w, r, mobileAuthCallbackURL+"?error="+url.QueryEscape("could not create sign-in code"), http.StatusFound)
+			return
+		}
+		http.Redirect(w, r, mobileAuthCallbackURL+"?code="+url.QueryEscape(code), http.StatusFound)
+		return
+	}
 
 	raw, err := h.sessions.Create(r.Context(), u.ID)
 	if err != nil {
@@ -266,7 +297,7 @@ func (h *Handler) oidcCallback(w http.ResponseWriter, r *http.Request) {
 		h.renderError(w, r, http.StatusInternalServerError)
 		return
 	}
-	session.SetCookie(w, raw, oidcSecure(r))
+	h.sessions.SetCookie(w, raw, oidcSecure(r))
 	h.auditRecord(r, "auth.login_success", u.Username)
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }

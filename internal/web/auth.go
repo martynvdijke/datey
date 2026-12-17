@@ -68,11 +68,14 @@ func (h *Handler) Auth(next http.Handler) http.Handler {
 			return
 		}
 
-		sess, err := h.sessions.GetByToken(r.Context(), token)
+		sess, extended, err := h.sessions.GetByTokenWithRefresh(r.Context(), token)
 		if err != nil {
 			session.ClearCookie(w)
 			http.Redirect(w, r, "/login", http.StatusSeeOther)
 			return
+		}
+		if extended {
+			h.sessions.SetCookie(w, token, oidcSecure(r))
 		}
 
 		u, err := h.users.GetByID(r.Context(), sess.Edges.User.ID)
@@ -167,7 +170,7 @@ func (h *Handler) SetupRedirect(next http.Handler) http.Handler {
 		// Skip for setup, login, logout, health endpoints, OIDC round-trip, and the public
 		// iCal feeds (which are key-protected and may be configured purely
 		// via environment variables before any user exists).
-		if r.URL.Path == "/setup" || r.URL.Path == "/login" || r.URL.Path == "/logout" || r.URL.Path == "/health" || r.URL.Path == "/privacy" || r.URL.Path == "/terms" || r.URL.Path == "/account/delete" || strings.HasPrefix(r.URL.Path, "/api/auth/oidc") || strings.HasPrefix(r.URL.Path, "/ical") {
+		if r.URL.Path == "/setup" || r.URL.Path == "/login" || r.URL.Path == "/logout" || r.URL.Path == "/health" || r.URL.Path == "/privacy" || r.URL.Path == "/terms" || r.URL.Path == "/account/delete" || strings.HasPrefix(r.URL.Path, "/api/auth/oidc") || r.URL.Path == "/api/auth/mobile/exchange" || strings.HasPrefix(r.URL.Path, "/ical") {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -303,7 +306,7 @@ func (h *Handler) loginPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	session.SetCookie(w, token, r.TLS != nil)
+	h.sessions.SetCookie(w, token, oidcSecure(r))
 	h.auditRecord(r, "auth.login_success", username)
 	if isJSON {
 		writeAPIJSON(w, http.StatusOK, UserDTO{ID: u.ID, Username: u.Username, Role: string(u.Role), LinkedPersonID: u.LinkedPersonID})

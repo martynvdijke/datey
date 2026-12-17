@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"os"
+	"strings"
 	"time"
 
 	"github.com/datey/datey/ent"
@@ -16,17 +18,52 @@ import (
 )
 
 const (
-	TokenLength   = 32
-	CookieName    = "session"
-	CookieMaxAge  = 60 * 60 * 24 * 30 // 30 days
+	TokenLength = 32
+	CookieName  = "session"
+	// DefaultTTL is the default session lifetime (90 days). It can be
+	// overridden with the SESSION_TTL environment variable (a Go duration such
+	// as 2160h).
+	DefaultTTL = 90 * 24 * time.Hour
 )
+
+// TTLFromEnv parses SESSION_TTL as a Go duration. Unset, invalid or
+// non-positive values fall back to DefaultTTL.
+func TTLFromEnv() time.Duration {
+	raw := strings.TrimSpace(os.Getenv("SESSION_TTL"))
+	if raw == "" {
+		return DefaultTTL
+	}
+	d, err := time.ParseDuration(raw)
+	if err != nil || d <= 0 {
+		return DefaultTTL
+	}
+	return d
+}
 
 type Store struct {
 	client *ent.Client
+	ttl    time.Duration
 }
 
 func NewStore(client *ent.Client) *Store {
-	return &Store{client: client}
+	return NewStoreWithTTL(client, TTLFromEnv())
+}
+
+// NewStoreWithTTL builds a store with an explicit session lifetime. Non-positive
+// values fall back to DefaultTTL.
+func NewStoreWithTTL(client *ent.Client, ttl time.Duration) *Store {
+	if ttl <= 0 {
+		ttl = DefaultTTL
+	}
+	return &Store{client: client, ttl: ttl}
+}
+
+// TTL returns the configured session lifetime.
+func (s *Store) TTL() time.Duration {
+	if s == nil || s.ttl <= 0 {
+		return DefaultTTL
+	}
+	return s.ttl
 }
 
 // GenerateToken creates a cryptographically random token and returns the raw token and its SHA-256 hash.
@@ -47,11 +84,12 @@ func (s *Store) Create(ctx context.Context, userID int) (string, error) {
 		return "", err
 	}
 
+	now := time.Now()
 	_, err = s.client.Session.Create().
 		SetTokenHash(hash).
 		SetUserID(userID).
-		SetExpiresAt(time.Now().Add(CookieMaxAge * time.Second)).
-		SetCreatedAt(time.Now()).
+		SetExpiresAt(now.Add(s.TTL())).
+		SetCreatedAt(now).
 		Save(ctx)
 	if err != nil {
 		return "", fmt.Errorf("create session: %w", err)
@@ -61,7 +99,18 @@ func (s *Store) Create(ctx context.Context, userID int) (string, error) {
 }
 
 // GetByToken looks up a session by its raw token. Returns the session if valid and not expired.
+// A session whose remaining lifetime is below half the TTL is extended
+// (sliding expiration); callers that can refresh the cookie should use
+// GetByTokenWithRefresh.
 func (s *Store) GetByToken(ctx context.Context, rawToken string) (*ent.Session, error) {
+	sess, _, err := s.GetByTokenWithRefresh(ctx, rawToken)
+	return sess, err
+}
+
+// GetByTokenWithRefresh behaves like GetByToken and also reports whether the
+// session's expiry was extended by the sliding-expiration rule (remaining
+// lifetime < TTL/2), so the caller can refresh the session cookie.
+func (s *Store) GetByTokenWithRefresh(ctx context.Context, rawToken string) (*ent.Session, bool, error) {
 	hash := sha256.Sum256([]byte(rawToken))
 	hashStr := hex.EncodeToString(hash[:])
 
@@ -70,18 +119,33 @@ func (s *Store) GetByToken(ctx context.Context, rawToken string) (*ent.Session, 
 		WithUser().
 		Only(ctx)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 
-	if time.Now().After(sess.ExpiresAt) {
+	now := time.Now()
+	ttl := s.TTL()
+	if now.After(sess.ExpiresAt) {
 		// Session expired — clean it up
 		if err := s.client.Session.DeleteOne(sess).Exec(ctx); err != nil {
 			slog.Warn("delete expired session", "error", err)
 		}
-		return nil, fmt.Errorf("session expired")
+		return nil, false, fmt.Errorf("session expired")
 	}
 
-	return sess, nil
+	extended := false
+	if sess.ExpiresAt.Sub(now) < ttl/2 {
+		newExpiry := now.Add(ttl)
+		if err := s.client.Session.UpdateOneID(sess.ID).
+			SetExpiresAt(newExpiry).
+			Exec(ctx); err != nil {
+			slog.Warn("extend session expiry", "error", err)
+		} else {
+			sess.ExpiresAt = newExpiry
+			extended = true
+		}
+	}
+
+	return sess, extended, nil
 }
 
 // Delete removes a session by raw token.
@@ -111,8 +175,12 @@ func (s *Store) CleanupExpired(ctx context.Context) (int, error) {
 	return deleted, err
 }
 
-// SetCookie sets the session cookie on the response.
-func SetCookie(w http.ResponseWriter, token string, secure bool) {
+// SetCookieWithTTL sets the session cookie on the response with the given
+// lifetime (MaxAge and Expires).
+func SetCookieWithTTL(w http.ResponseWriter, token string, secure bool, ttl time.Duration) {
+	if ttl <= 0 {
+		ttl = DefaultTTL
+	}
 	http.SetCookie(w, &http.Cookie{
 		Name:     CookieName,
 		Value:    token,
@@ -120,8 +188,21 @@ func SetCookie(w http.ResponseWriter, token string, secure bool) {
 		HttpOnly: true,
 		Secure:   secure,
 		SameSite: http.SameSiteLaxMode,
-		MaxAge:   CookieMaxAge,
+		MaxAge:   int(ttl.Seconds()),
+		Expires:  time.Now().Add(ttl),
 	})
+}
+
+// SetCookieWithRefresh sets the session cookie for this store's TTL (MaxAge and
+// Expires reflect SESSION_TTL).
+func (s *Store) SetCookie(w http.ResponseWriter, token string, secure bool) {
+	SetCookieWithTTL(w, token, secure, s.TTL())
+}
+
+// SetCookie sets the session cookie on the response using SESSION_TTL from the
+// environment (falling back to DefaultTTL).
+func SetCookie(w http.ResponseWriter, token string, secure bool) {
+	SetCookieWithTTL(w, token, secure, TTLFromEnv())
 }
 
 // ClearCookie clears the session cookie.
@@ -148,5 +229,3 @@ func ReadCookie(r *http.Request) (string, error) {
 	}
 	return c.Value, nil
 }
-
-
