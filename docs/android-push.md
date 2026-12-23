@@ -30,12 +30,12 @@ Place the file at:
 mobile/android/app/google-services.json
 ```
 
-The file is git-ignored. The Gradle build applies the
-`com.google.gms.google-services` plugin **only when this file exists**
-(`mobile/android/app/build.gradle.kts`), so a clone or CI job without Firebase
-still builds `flutter build apk --debug` / `--release`. Without the file the app
-runs normally, `PushService.start()` fails its guarded Firebase initialisation
-and simply disables push; nothing crashes.
+The file is committed (it is public client configuration, not a secret) and the
+Gradle build applies the `com.google.gms.google-services` plugin when it exists
+(`mobile/android/app/build.gradle.kts`), so a fresh clone or CI job without the
+file still builds `flutter build apk --debug` / `--release`. Without the file
+the app runs normally, `PushService.start()` fails its guarded Firebase
+initialisation and simply disables push; nothing crashes.
 
 Rebuild after adding or replacing the file (the values are compiled into the APK
 as Android resources, so a hot reload is not enough).
