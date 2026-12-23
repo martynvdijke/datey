@@ -1,3 +1,10 @@
+## [1.63.10](https://github.com/martynvdijke/datey/compare/v1.63.9...v1.63.10) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** update module github.com/hebcal/hebcal-go to v0.82.0 ([#125](https://github.com/martynvdijke/datey/issues/125)) ([d22b3f2](https://github.com/martynvdijke/datey/commit/d22b3f28cd021ac6307a3062621801a53a2ca2f0))
+
 ## [1.63.9](https://github.com/martynvdijke/datey/compare/v1.63.8...v1.63.9) (2026-12-23)
 
 
