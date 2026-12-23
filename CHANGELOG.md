@@ -1,3 +1,10 @@
+## [1.63.9](https://github.com/martynvdijke/datey/compare/v1.63.8...v1.63.9) (2026-12-23)
+
+
+### Bug Fixes
+
+* **mobile:** bundle Firebase Android config for FCM ([#124](https://github.com/martynvdijke/datey/issues/124)) ([40c2bb0](https://github.com/martynvdijke/datey/commit/40c2bb05e17dfc403b5926c44cf96f87c573c621))
+
 ## [1.63.8](https://github.com/martynvdijke/datey/compare/v1.63.7...v1.63.8) (2026-12-22)
 
 ## [1.63.7](https://github.com/martynvdijke/datey/compare/v1.63.6...v1.63.7) (2026-12-21)
