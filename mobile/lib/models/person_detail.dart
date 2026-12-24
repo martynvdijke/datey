@@ -88,6 +88,8 @@ class PersonEvent {
   final int interval;
   final String? endDate;
   final int? occurrenceCount;
+  final int? yearsSince;
+  final String? yearsSinceText;
 
   const PersonEvent({
     required this.id,
@@ -104,24 +106,39 @@ class PersonEvent {
     this.interval = 1,
     this.endDate,
     this.occurrenceCount,
+    this.yearsSince,
+    this.yearsSinceText,
   });
 
   factory PersonEvent.fromJson(Map<String, dynamic> j) => PersonEvent(
-        id: j['id'] as int,
-        personId: j['person_id'] as int?,
-        type: j['type'] as String,
-        date: j['date'] as String,
+        id: (j['id'] as num?)?.toInt() ?? 0,
+        personId: (j['person_id'] as num?)?.toInt(),
+        type: j['type'] as String? ?? '',
+        date: j['date'] as String? ?? '',
         description: j['description'] as String? ?? '',
         notes: j['notes'] as String? ?? '',
         calendarSystem: j['calendar_system'] as String? ?? 'gregorian',
-        lunarMonth: j['lunar_month'] as int?,
-        lunarDay: j['lunar_day'] as int?,
+        lunarMonth: (j['lunar_month'] as num?)?.toInt(),
+        lunarDay: (j['lunar_day'] as num?)?.toInt(),
         lunarLeap: j['lunar_leap'] as bool? ?? false,
         frequency: j['frequency'] as String? ?? 'annual',
-        interval: j['interval'] as int? ?? 1,
+        interval: (j['interval'] as num?)?.toInt() ?? 1,
         endDate: j['end_date'] as String?,
-        occurrenceCount: j['occurrence_count'] as int?,
+        occurrenceCount: (j['occurrence_count'] as num?)?.toInt(),
+        yearsSince: (j['years_since'] as num?)?.toInt(),
+        yearsSinceText: j['years_since_text'] as String?,
       );
+
+  /// Memorial elapsed-years text, when the server supplies it.
+  String? get memorialLabel {
+    final text = yearsSinceText?.trim() ?? '';
+    if (text.isNotEmpty) return text;
+    if (yearsSince != null) {
+      final years = yearsSince!;
+      return years == 1 ? '1 year since' : '$years years since';
+    }
+    return null;
+  }
 }
 
 class Relationship {

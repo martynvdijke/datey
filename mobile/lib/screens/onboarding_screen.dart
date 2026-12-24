@@ -7,6 +7,7 @@ import '../providers/auth_provider.dart';
 import '../services/api_client.dart';
 import '../services/oidc_browser_login.dart';
 import '../services/storage_service.dart';
+import '../utils/errors.dart';
 import '../utils/validators.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -167,8 +168,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     setState(() => _loggingIn = false);
     if (!ok) {
       final st = ref.read(authStateProvider);
-      st.whenOrNull(error: (e, _) => setState(() => _loginError = e.toString()));
-      if (_loginError == null) setState(() => _loginError = 'Login failed. Check your credentials.');
+      st.whenOrNull(error: (e, _) => setState(() {
+            _loginError = friendlyError(e, fallback: 'Sign in failed. Check your credentials and try again.');
+          }));
+      if (_loginError == null) setState(() => _loginError = 'Sign in failed. Check your credentials and try again.');
     }
   }
 
@@ -198,8 +201,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     setState(() => _loggingIn = false);
     if (!ok) {
       final st = ref.read(authStateProvider);
-      st.whenOrNull(error: (e, _) => setState(() => _loginError = e.toString()));
-      if (_loginError == null) setState(() => _loginError = 'Demo login failed. Try again later.');
+      st.whenOrNull(error: (e, _) => setState(() {
+            _loginError = friendlyError(e, fallback: 'Demo sign in failed. Try again later.');
+          }));
+      if (_loginError == null) setState(() => _loginError = 'Demo sign in failed. Try again later.');
     }
   }
 

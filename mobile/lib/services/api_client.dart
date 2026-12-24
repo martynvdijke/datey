@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+
 import 'storage_service.dart';
 
 /// Error returned by an API call whose message is safe to show to the user.
@@ -18,7 +19,7 @@ class ApiException implements Exception {
 /// `apiFieldMessages` in `utils/api_errors.dart`.
 class ApiValidationException extends ApiException {
   ApiValidationException(this.fields, {String? message})
-      : super(message ?? 'Please check the highlighted fields.');
+    : super(message ?? 'Please check the highlighted fields.');
   final Map<String, String> fields;
 }
 
@@ -32,66 +33,79 @@ class ApiClient {
   static Future<void> Function()? onUnauthorized;
 
   ApiClient({required this.storage, Dio? dioOverride, String? baseUrl})
-      : dio = dioOverride ??
-            Dio(BaseOptions(
+    : dio =
+          dioOverride ??
+          Dio(
+            BaseOptions(
               baseUrl: baseUrl ?? '',
               connectTimeout: const Duration(seconds: 10),
               receiveTimeout: const Duration(seconds: 15),
               headers: {'Accept': 'application/json'},
               validateStatus: (s) => s != null && s < 500,
-            )) {
+            ),
+          ) {
     if (dioOverride == null) {
-      dio.interceptors.add(InterceptorsWrapper(
-        onRequest: (options, handler) async {
-          // Ensure Accept header
-          options.headers['Accept'] = 'application/json';
-          final session = await storage.getSession();
-          final csrf = await storage.getCsrf();
-          if (session != null && session.isNotEmpty) {
-            final existing = options.headers['Cookie'] as String?;
-            final cookie = [
-              'session=$session',
-              if (csrf != null && csrf.isNotEmpty) 'csrf_token=$csrf',
-            ].join('; ');
-            options.headers['Cookie'] = existing == null ? cookie : '$existing; $cookie';
-          }
-          // CSRF for state-changing requests.
-          final method = options.method.toUpperCase();
-          if ((method == 'POST' || method == 'PUT' || method == 'PATCH' || method == 'DELETE') &&
-              csrf != null &&
-              csrf.isNotEmpty) {
-            options.headers['X-CSRF-Token'] = csrf;
-          }
-          handler.next(options);
-        },
-        onResponse: (resp, handler) async {
-          final setCookies = resp.headers.map['set-cookie'];
-          if (setCookies != null && setCookies.isNotEmpty) {
-            await storage.persistCookies(setCookies);
-          }
-          final status = resp.statusCode;
-          if (status == 401 || status == 403) {
-            // Skip the endpoints that establish a session or are the
-            // validation probe itself: a failed login or `GET /me` is handled
-            // by AuthNotifier directly and must not recurse.
-            final path = resp.requestOptions.path;
-            final isAuthProbe = path == '/api/v1/me' ||
-                path.endsWith('/login') ||
-                path.contains('/api/auth/');
-            if (!isAuthProbe) {
-              final session = await storage.getSession();
-              if (session != null && session.isNotEmpty) {
-                try {
-                  await ApiClient.onUnauthorized?.call();
-                } catch (_) {
-                  // Expiry cleanup must never break the response pipeline.
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) async {
+            // Ensure Accept header
+            options.headers['Accept'] = 'application/json';
+            final session = await storage.getSession();
+            final csrf = await storage.getCsrf();
+            final hasSession = session != null && session.isNotEmpty;
+            final hasCsrf = csrf != null && csrf.isNotEmpty;
+            if (hasSession || hasCsrf) {
+              final existing = options.headers['Cookie'] as String?;
+              final cookie = [
+                if (hasSession) 'session=$session',
+                if (hasCsrf) 'csrf_token=$csrf',
+              ].join('; ');
+              options.headers['Cookie'] = existing == null
+                  ? cookie
+                  : '$existing; $cookie';
+            }
+            // CSRF for state-changing requests.
+            final method = options.method.toUpperCase();
+            if ((method == 'POST' ||
+                    method == 'PUT' ||
+                    method == 'PATCH' ||
+                    method == 'DELETE') &&
+                csrf != null &&
+                csrf.isNotEmpty) {
+              options.headers['X-CSRF-Token'] = csrf;
+            }
+            handler.next(options);
+          },
+          onResponse: (resp, handler) async {
+            final setCookies = resp.headers.map['set-cookie'];
+            if (setCookies != null && setCookies.isNotEmpty) {
+              await storage.persistCookies(setCookies);
+            }
+            final status = resp.statusCode;
+            if (status == 401 || status == 403) {
+              // Skip the endpoints that establish a session or are the
+              // validation probe itself: a failed login or `GET /me` is handled
+              // by AuthNotifier directly and must not recurse.
+              final path = resp.requestOptions.path;
+              final isAuthProbe =
+                  path == '/api/v1/me' ||
+                  path.endsWith('/login') ||
+                  path.contains('/api/auth/');
+              if (!isAuthProbe) {
+                final session = await storage.getSession();
+                if (session != null && session.isNotEmpty) {
+                  try {
+                    await ApiClient.onUnauthorized?.call();
+                  } catch (_) {
+                    // Expiry cleanup must never break the response pipeline.
+                  }
                 }
               }
             }
-          }
-          handler.next(resp);
-        },
-      ));
+            handler.next(resp);
+          },
+        ),
+      );
     }
   }
 
@@ -100,7 +114,9 @@ class ApiClient {
     if (photoUrl.startsWith('http')) return photoUrl;
     final base = baseUrl ?? dio.options.baseUrl;
     if (base.isEmpty) return photoUrl;
-    return base.endsWith('/') ? '$base${photoUrl.replaceFirst('/', '')}' : '$base$photoUrl';
+    return base.endsWith('/')
+        ? '$base${photoUrl.replaceFirst('/', '')}'
+        : '$base$photoUrl';
   }
 
   String resolvePhotoUrl(String? photoUrl) => _resolvePhotoUrl(photoUrl, null);
@@ -108,7 +124,10 @@ class ApiClient {
   Future<Response<dynamic>> getMe() => dio.get('/api/v1/me');
 
   /// Registers this device's FCM token for the signed-in user.
-  Future<void> registerDevice(String token, {String platform = 'android'}) async {
+  Future<void> registerDevice(
+    String token, {
+    String platform = 'android',
+  }) async {
     final resp = await dio.post(
       '/api/v1/devices',
       data: {'token': token, 'platform': platform},
@@ -152,7 +171,9 @@ class ApiClient {
     if (resp.statusCode == 200 && resp.data is Map) {
       return Map<String, dynamic>.from(resp.data as Map);
     }
-    throw ApiException(_errorMessage(resp, 'Could not export the account data.'));
+    throw ApiException(
+      _errorMessage(resp, 'Could not export the account data.'),
+    );
   }
 
   /// Close the account. The server requires an explicit confirmation matching
@@ -206,13 +227,15 @@ class ApiClient {
     final override = oidcStatusProbeOverride;
     if (override != null) return override(baseUrl);
     try {
-      final probe = Dio(BaseOptions(
-        baseUrl: baseUrl,
-        connectTimeout: const Duration(seconds: 8),
-        receiveTimeout: const Duration(seconds: 8),
-        headers: {'Accept': 'application/json'},
-        validateStatus: (s) => s != null && s < 500,
-      ));
+      final probe = Dio(
+        BaseOptions(
+          baseUrl: baseUrl,
+          connectTimeout: const Duration(seconds: 8),
+          receiveTimeout: const Duration(seconds: 8),
+          headers: {'Accept': 'application/json'},
+          validateStatus: (s) => s != null && s < 500,
+        ),
+      );
       final resp = await probe.get('/api/auth/oidc/status');
       return resp.statusCode == 200 &&
           resp.data is Map &&
@@ -224,24 +247,31 @@ class ApiClient {
 
   /// Test seam so widget tests can stub the unauthenticated auth-config probe.
   @visibleForTesting
-  static Future<Map<String, dynamic>?> Function(String baseUrl)? authConfigProbeOverride;
+  static Future<Map<String, dynamic>?> Function(String baseUrl)?
+  authConfigProbeOverride;
 
   /// Reads the public auth configuration (including demo-account details)
   /// without sending the stored session cookie. Used while the user is still
   /// typing a server URL. Returns null when the server cannot be reached or
   /// does not expose a usable config.
-  static Future<Map<String, dynamic>?> authConfigAt(String baseUrl, {Dio? probeDio}) async {
+  static Future<Map<String, dynamic>?> authConfigAt(
+    String baseUrl, {
+    Dio? probeDio,
+  }) async {
     final override = authConfigProbeOverride;
     if (override != null) return override(baseUrl);
     try {
-      final probe = probeDio ??
-          Dio(BaseOptions(
-            baseUrl: _normalizeProbeUrl(baseUrl),
-            connectTimeout: const Duration(seconds: 4),
-            receiveTimeout: const Duration(seconds: 4),
-            headers: {'Accept': 'application/json'},
-            validateStatus: (s) => s != null && s < 500,
-          ));
+      final probe =
+          probeDio ??
+          Dio(
+            BaseOptions(
+              baseUrl: _normalizeProbeUrl(baseUrl),
+              connectTimeout: const Duration(seconds: 4),
+              receiveTimeout: const Duration(seconds: 4),
+              headers: {'Accept': 'application/json'},
+              validateStatus: (s) => s != null && s < 500,
+            ),
+          );
       final resp = await probe.get('/api/auth/config');
       if (resp.statusCode == 200 && resp.data is Map) {
         return Map<String, dynamic>.from(resp.data as Map);
@@ -260,15 +290,28 @@ class ApiClient {
     return v;
   }
 
-  Future<Response<dynamic>> login(String username, String password) => dio.post(
-        '/login',
-        data: {'username': username, 'password': password},
-        options: Options(contentType: 'application/json'),
-      );
+  Future<Response<dynamic>> login(String username, String password) async {
+    // The CSRF cookie is issued by the server on any request. Prime it via a
+    // safe GET through this client (whose interceptor persists Set-Cookie)
+    // before posting credentials, so a fresh install can sign in.
+    final existingCsrf = await storage.getCsrf();
+    if (existingCsrf == null || existingCsrf.isEmpty) {
+      await dio.get('/api/auth/config');
+    }
+    return dio.post(
+      '/login',
+      data: {'username': username, 'password': password},
+      options: Options(contentType: 'application/json'),
+    );
+  }
 
-  Future<Response<dynamic>> getDashboard() => dio.get('/');
+  /// Loads upcoming events for the dashboard. [days] overrides the server's
+  /// reminder window (1..365) via the existing `GET /?days=N` parameter.
+  Future<Response<dynamic>> getDashboard({int? days}) =>
+      dio.get('/', queryParameters: {if (days != null) 'days': days});
 
-  Future<Response<dynamic>> getPeople({String? q, int? group, String? tag}) => dio.get(
+  Future<Response<dynamic>> getPeople({String? q, int? group, String? tag}) =>
+      dio.get(
         '/people',
         queryParameters: {
           if (q != null && q.isNotEmpty) 'q': q,
@@ -298,7 +341,10 @@ class ApiClient {
   }
 
   /// Applies a partial update to a person and returns the updated record.
-  Future<Map<String, dynamic>> updatePerson(int id, Map<String, dynamic> body) async {
+  Future<Map<String, dynamic>> updatePerson(
+    int id,
+    Map<String, dynamic> body,
+  ) async {
     final resp = await dio.patch(
       '/api/v1/people/$id',
       data: body,
@@ -322,7 +368,10 @@ class ApiClient {
     if (resp.statusCode == 200 && resp.data is Map) {
       final raw = (resp.data as Map)['events'];
       if (raw is List) {
-        return raw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+        return raw
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
       }
       return const [];
     }
@@ -330,7 +379,10 @@ class ApiClient {
   }
 
   /// Creates an event for a person and returns the created record.
-  Future<Map<String, dynamic>> createEvent(int personId, Map<String, dynamic> body) async {
+  Future<Map<String, dynamic>> createEvent(
+    int personId,
+    Map<String, dynamic> body,
+  ) async {
     final resp = await dio.post(
       '/api/v1/people/$personId/events',
       data: body,
@@ -343,7 +395,10 @@ class ApiClient {
   }
 
   /// Applies a partial update to an event and returns the updated record.
-  Future<Map<String, dynamic>> updateEvent(int id, Map<String, dynamic> body) async {
+  Future<Map<String, dynamic>> updateEvent(
+    int id,
+    Map<String, dynamic> body,
+  ) async {
     final resp = await dio.patch(
       '/api/v1/events/$id',
       data: body,
@@ -361,74 +416,87 @@ class ApiClient {
     throw _apiError(resp, 'Could not delete the event.');
   }
 
-  Future<Response<dynamic>> createGift(int personId, Map<String, dynamic> body) => dio.post(
-        '/people/$personId/gift-ideas',
-        data: body,
-        options: Options(contentType: 'application/json'),
-      );
+  Future<Response<dynamic>> createGift(
+    int personId,
+    Map<String, dynamic> body,
+  ) => dio.post(
+    '/people/$personId/gift-ideas',
+    data: body,
+    options: Options(contentType: 'application/json'),
+  );
 
-  Future<Response<dynamic>> updateGift(int personId, int giftId, Map<String, dynamic> body) => dio.post(
-        '/people/$personId/gift-ideas/$giftId',
-        data: body,
-        options: Options(contentType: 'application/json'),
-      );
+  Future<Response<dynamic>> updateGift(
+    int personId,
+    int giftId,
+    Map<String, dynamic> body,
+  ) => dio.post(
+    '/people/$personId/gift-ideas/$giftId',
+    data: body,
+    options: Options(contentType: 'application/json'),
+  );
 
-  Future<Response<dynamic>> updateGiftStatus(int personId, int giftId, String status) => dio.post(
-        '/people/$personId/gift-ideas/$giftId/status',
-        data: {'status': status},
-        options: Options(contentType: 'application/json'),
-      );
+  Future<Response<dynamic>> updateGiftStatus(
+    int personId,
+    int giftId,
+    String status,
+  ) => dio.post(
+    '/people/$personId/gift-ideas/$giftId/status',
+    data: {'status': status},
+    options: Options(contentType: 'application/json'),
+  );
 
   Future<Response<dynamic>> deleteGift(int personId, int giftId) => dio.post(
-        '/people/$personId/gift-ideas/$giftId/delete',
-        options: Options(contentType: 'application/json'),
-      );
+    '/people/$personId/gift-ideas/$giftId/delete',
+    options: Options(contentType: 'application/json'),
+  );
 
   Future<Response<dynamic>> createPersonNote(
     int personId, {
     required String note,
     String? noteDate,
-  }) =>
-      dio.post(
-        '/people/$personId/notes',
-        data: {
-          'note': note,
-          if (noteDate != null && noteDate.isNotEmpty) 'note_date': noteDate,
-        },
-        options: Options(contentType: 'application/json'),
-      );
+  }) => dio.post(
+    '/people/$personId/notes',
+    data: {
+      'note': note,
+      if (noteDate != null && noteDate.isNotEmpty) 'note_date': noteDate,
+    },
+    options: Options(contentType: 'application/json'),
+  );
 
-  Future<Response<dynamic>> deletePersonNote(int personId, int noteId) => dio.post(
+  Future<Response<dynamic>> deletePersonNote(int personId, int noteId) =>
+      dio.post(
         '/people/$personId/notes/$noteId/delete',
         options: Options(contentType: 'application/json'),
       );
 
   Future<Response<dynamic>> linkMe(int personId) => dio.post(
-        '/api/me/linked-person',
-        data: {'person_id': personId},
-        options: Options(contentType: 'application/json'),
-      );
+    '/api/me/linked-person',
+    data: {'person_id': personId},
+    options: Options(contentType: 'application/json'),
+  );
 
   Future<Response<dynamic>> syncCardDav() => dio.post(
-        '/settings/carddav/sync',
-        options: Options(contentType: 'application/json'),
-      );
+    '/settings/carddav/sync',
+    options: Options(contentType: 'application/json'),
+  );
 
   Future<Response<dynamic>> syncImmich() => dio.post(
-        '/settings/immich/sync',
-        options: Options(contentType: 'application/json'),
-      );
+    '/settings/immich/sync',
+    options: Options(contentType: 'application/json'),
+  );
 
   /// Test connection by hitting /api/me or /api/auth/oidc/status
   Future<bool> testConnection(String baseUrl) async {
     try {
-      final testDio = Dio(BaseOptions(
-        baseUrl: baseUrl,
-        connectTimeout: const Duration(seconds: 8),
-        receiveTimeout: const Duration(seconds: 8),
-        headers: {'Accept': 'application/json'},
-        validateStatus: (_) => true,
-      ));
+      final testDio = Dio(
+        BaseOptions(
+          baseUrl: baseUrl,
+          connectTimeout: const Duration(seconds: 8),
+          receiveTimeout: const Duration(seconds: 8),
+          headers: {'Accept': 'application/json'},
+          validateStatus: (_) => true,
+        ),
+      );
       final resp = await testDio.get('/api/auth/oidc/status');
       return resp.statusCode != null && resp.statusCode! < 500;
     } catch (_) {

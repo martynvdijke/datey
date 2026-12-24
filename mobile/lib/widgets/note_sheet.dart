@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../services/api_client.dart';
 import '../services/storage_service.dart';
+import '../utils/errors.dart';
 import '../utils/formatters.dart';
 
 class NoteSheet extends StatefulWidget {
@@ -60,11 +62,16 @@ class _NoteSheetState extends State<NoteSheet> {
         widget.onSaved();
         if (mounted) Navigator.pop(context);
       } else {
-        final msg = resp.data is Map ? (resp.data!['message'] as String? ?? 'Failed to save note') : 'Failed to save note';
+        final msg = resp.data is Map
+            ? (resp.data!['message'] as String? ?? 'Failed to save note')
+            : 'Failed to save note';
         setState(() => _error = msg);
       }
     } catch (e) {
-      setState(() => _error = e.toString());
+      if (mounted) {
+        setState(() =>
+            _error = friendlyError(e, fallback: 'Could not save the note. Please try again.'));
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -73,20 +80,17 @@ class _NoteSheetState extends State<NoteSheet> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-        child: Form(
-          key: _formKey,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Center(
-              child: Container(width: 36, height: 4, decoration: BoxDecoration(color: scheme.outlineVariant, borderRadius: BorderRadius.circular(2))),
-            ),
-            const SizedBox(height: 16),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             const Text('Add note', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
-            Text('Capture something worth remembering.', style: TextStyle(color: scheme.onSurfaceVariant)),
+            Text('Capture something worth remembering.',
+                style: TextStyle(color: scheme.onSurfaceVariant)),
             const SizedBox(height: 20),
             TextFormField(
               controller: _note,
@@ -116,12 +120,18 @@ class _NoteSheetState extends State<NoteSheet> {
               const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: scheme.errorContainer, borderRadius: BorderRadius.circular(12)),
-                child: Row(children: [
-                  Icon(Icons.error_outline, size: 18, color: scheme.onErrorContainer),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(_error!, style: TextStyle(color: scheme.onErrorContainer, fontSize: 13))),
-                ]),
+                decoration: BoxDecoration(
+                    color: scheme.errorContainer, borderRadius: BorderRadius.circular(12)),
+                child: Row(
+                  children: [
+                    Icon(Icons.error_outline, size: 18, color: scheme.onErrorContainer),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(_error!,
+                          style: TextStyle(color: scheme.onErrorContainer, fontSize: 13)),
+                    ),
+                  ],
+                ),
               ),
             ],
             const SizedBox(height: 20),
@@ -130,11 +140,12 @@ class _NoteSheetState extends State<NoteSheet> {
               child: FilledButton(
                 onPressed: _saving ? null : _save,
                 child: _saving
-                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    ? const SizedBox(
+                        height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Text('Save note'),
               ),
             ),
-          ]),
+          ],
         ),
       ),
     );

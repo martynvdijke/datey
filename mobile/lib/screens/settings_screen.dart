@@ -7,7 +7,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_client.dart';
 import '../services/storage_service.dart';
+import '../utils/errors.dart';
 import '../utils/formatters.dart';
+import '../widgets/app_sheet.dart';
 import '../widgets/app_version_label.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -72,10 +74,8 @@ class SettingsScreen extends ConsumerWidget {
     }
     if (!context.mounted) return;
     Navigator.of(context, rootNavigator: true).pop();
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
       builder: (_) => _ExportDataSheet(data: data),
     );
   }
@@ -117,7 +117,10 @@ class SettingsScreen extends ConsumerWidget {
                           ]);
                   },
                   loading: () => const CircularProgressIndicator(),
-                  error: (e, _) => Text(e.toString(), style: TextStyle(color: scheme.error)),
+                  error: (e, _) => Text(
+                    friendlyError(e, fallback: 'Could not load your account details.'),
+                    style: TextStyle(color: scheme.error),
+                  ),
                 ),
               ]),
             ),

@@ -37,7 +37,28 @@ void main() {
   });
 
   testWidgets('GiftStatusChip shows label', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: GiftStatusChip(status: 'purchased'))));
+    await tester
+        .pumpWidget(const MaterialApp(home: Scaffold(body: GiftStatusChip(status: 'purchased'))));
     expect(find.text('Purchased'), findsOneWidget);
+  });
+
+  testWidgets('GiftStatusChip uses theme-aware given colours', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: ThemeData(brightness: Brightness.light),
+      home: const Scaffold(body: GiftStatusChip(status: 'given')),
+    ));
+    final light = tester.widget<Text>(find.text('Given')).style!.color;
+
+    await tester.pumpWidget(MaterialApp(
+      theme: ThemeData(brightness: Brightness.dark),
+      home: const Scaffold(body: GiftStatusChip(status: 'given')),
+    ));
+    await tester.pumpAndSettle();
+    final dark = tester.widget<Text>(find.text('Given')).style!.color;
+
+    expect(light, isNotNull);
+    expect(dark, isNotNull);
+    expect(light, isNot(dark));
+    expect(dark, isNot(const Color(0xFF1B5E20)));
   });
 }

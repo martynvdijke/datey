@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../models/gift_idea.dart';
 import '../services/api_client.dart';
 import '../services/storage_service.dart';
+import '../theme.dart';
+import '../utils/errors.dart';
 import '../utils/formatters.dart';
 
 class GiftSheet extends ConsumerStatefulWidget {
@@ -31,7 +34,10 @@ class _GiftSheetState extends ConsumerState<GiftSheet> {
     _title = TextEditingController(text: widget.existing?.title ?? '');
     _notes = TextEditingController(text: widget.existing?.notes ?? '');
     _price = TextEditingController(
-        text: widget.existing?.priceCents == null ? '' : (widget.existing!.priceCents! / 100).toStringAsFixed(2));
+      text: widget.existing?.priceCents == null
+          ? ''
+          : (widget.existing!.priceCents! / 100).toStringAsFixed(2),
+    );
     _url = TextEditingController(text: widget.existing?.url ?? '');
     _status = widget.existing?.status ?? 'idea';
   }
@@ -86,12 +92,17 @@ class _GiftSheetState extends ConsumerState<GiftSheet> {
           widget.onSaved();
           if (mounted) Navigator.pop(context);
         } else {
-          final msg = resp.data is Map ? (resp.data!['message'] as String? ?? 'Failed to save changes') : 'Failed to save changes';
+          final msg = resp.data is Map
+              ? (resp.data!['message'] as String? ?? 'Failed to save changes')
+              : 'Failed to save changes';
           setState(() => _error = msg);
         }
       }
     } catch (e) {
-      setState(() => _error = e.toString());
+      if (mounted) {
+        setState(() =>
+            _error = friendlyError(e, fallback: 'Could not save the gift idea. Please try again.'));
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -100,68 +111,86 @@ class _GiftSheetState extends ConsumerState<GiftSheet> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-        child: Form(
-          key: _formKey,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Center(
-              child: Container(width: 36, height: 4, decoration: BoxDecoration(color: scheme.outlineVariant, borderRadius: BorderRadius.circular(2))),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              widget.existing == null ? 'Add gift idea' : 'Edit gift idea',
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
             ),
-            const SizedBox(height: 16),
-            Text(widget.existing == null ? 'Add gift idea' : 'Edit gift idea',
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             Text('Save something thoughtful for later.',
                 style: TextStyle(color: scheme.onSurfaceVariant)),
             const SizedBox(height: 20),
             TextFormField(
               controller: _title,
-              decoration: const InputDecoration(labelText: 'Title *', border: OutlineInputBorder(), hintText: 'e.g. Cookbook'),
+              decoration: const InputDecoration(
+                labelText: 'Title *',
+                border: OutlineInputBorder(),
+                hintText: 'e.g. Cookbook',
+              ),
               validator: (v) => v == null || v.trim().isEmpty ? 'Title is required' : null,
               textCapitalization: TextCapitalization.sentences,
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _notes,
-              decoration: const InputDecoration(labelText: 'Notes', border: OutlineInputBorder(), hintText: 'Size, color, why they’d love it'),
+              decoration: const InputDecoration(
+                labelText: 'Notes',
+                border: OutlineInputBorder(),
+                hintText: 'Size, color, why they’d love it',
+              ),
               maxLines: 3,
             ),
             const SizedBox(height: 12),
-            Row(children: [
-              Expanded(
-                child: TextFormField(
-                  controller: _price,
-                  decoration: const InputDecoration(labelText: 'Price', border: OutlineInputBorder(), prefixText: '\$ ', hintText: '24.99'),
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  validator: (v) {
-                    if (v == null || v.trim().isEmpty) return null;
-                    if (double.tryParse(v.trim()) == null) return 'Invalid price';
-                    return null;
-                  },
+            Row(
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    controller: _price,
+                    decoration: const InputDecoration(
+                      labelText: 'Price',
+                      border: OutlineInputBorder(),
+                      prefixText: '\$ ',
+                      hintText: '24.99',
+                    ),
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    validator: (v) {
+                      if (v == null || v.trim().isEmpty) return null;
+                      if (double.tryParse(v.trim()) == null) return 'Invalid price';
+                      return null;
+                    },
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: DropdownButtonFormField<String>(
-                  initialValue: _status,
-                  decoration: const InputDecoration(labelText: 'Status', border: OutlineInputBorder()),
-                  items: const [
-                    DropdownMenuItem(value: 'idea', child: Text('Idea')),
-                    DropdownMenuItem(value: 'purchased', child: Text('Purchased')),
-                    DropdownMenuItem(value: 'given', child: Text('Given')),
-                    DropdownMenuItem(value: 'archived', child: Text('Archived')),
-                  ],
-                  onChanged: (v) => setState(() => _status = v ?? 'idea'),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: DropdownButtonFormField<String>(
+                    initialValue: _status,
+                    decoration:
+                        const InputDecoration(labelText: 'Status', border: OutlineInputBorder()),
+                    items: const [
+                      DropdownMenuItem(value: 'idea', child: Text('Idea')),
+                      DropdownMenuItem(value: 'purchased', child: Text('Purchased')),
+                      DropdownMenuItem(value: 'given', child: Text('Given')),
+                      DropdownMenuItem(value: 'archived', child: Text('Archived')),
+                    ],
+                    onChanged: (v) => setState(() => _status = v ?? 'idea'),
+                  ),
                 ),
-              ),
-            ]),
+              ],
+            ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _url,
-              decoration: const InputDecoration(labelText: 'Link', border: OutlineInputBorder(), hintText: 'https://example.com'),
+              decoration: const InputDecoration(
+                labelText: 'Link',
+                border: OutlineInputBorder(),
+                hintText: 'https://example.com',
+              ),
               keyboardType: TextInputType.url,
               validator: (v) {
                 if (v == null || v.trim().isEmpty) return null;
@@ -174,12 +203,18 @@ class _GiftSheetState extends ConsumerState<GiftSheet> {
               const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: scheme.errorContainer, borderRadius: BorderRadius.circular(12)),
-                child: Row(children: [
-                  Icon(Icons.error_outline, size: 18, color: scheme.onErrorContainer),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(_error!, style: TextStyle(color: scheme.onErrorContainer, fontSize: 13))),
-                ]),
+                decoration: BoxDecoration(
+                    color: scheme.errorContainer, borderRadius: BorderRadius.circular(12)),
+                child: Row(
+                  children: [
+                    Icon(Icons.error_outline, size: 18, color: scheme.onErrorContainer),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(_error!,
+                          style: TextStyle(color: scheme.onErrorContainer, fontSize: 13)),
+                    ),
+                  ],
+                ),
               ),
             ],
             const SizedBox(height: 20),
@@ -188,11 +223,12 @@ class _GiftSheetState extends ConsumerState<GiftSheet> {
               child: FilledButton(
                 onPressed: _saving ? null : _save,
                 child: _saving
-                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    ? const SizedBox(
+                        height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
                     : Text(widget.existing == null ? 'Save gift idea' : 'Save changes'),
               ),
             ),
-          ]),
+          ],
         ),
       ),
     );
@@ -215,8 +251,8 @@ class GiftStatusChip extends StatelessWidget {
         icon = Icons.shopping_bag;
         break;
       case 'given':
-        bg = const Color(0xFFE6F4EA);
-        fg = const Color(0xFF1B5E20);
+        bg = AppSemanticColors.successContainer(context);
+        fg = AppSemanticColors.onSuccessContainer(context);
         icon = Icons.card_giftcard;
         break;
       case 'archived':
@@ -232,11 +268,17 @@ class GiftStatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 12, color: fg),
-        const SizedBox(width: 4),
-        Text(giftStatusLabel(status), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg)),
-      ]),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: fg),
+          const SizedBox(width: 4),
+          Text(
+            giftStatusLabel(status),
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -3,10 +3,15 @@ import 'dart:async';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
+
 import '../models/user.dart';
 import '../services/api_client.dart';
 import '../services/push_service.dart';
 import '../services/storage_service.dart';
+import '../utils/errors.dart';
+import 'dashboard_provider.dart';
+import 'people_provider.dart';
+import 'person_detail_provider.dart';
 
 final storageServiceProvider = Provider<StorageService>((ref) => StorageService());
 
@@ -49,14 +54,19 @@ class AuthState {
   /// signed in.
   bool get isAuthenticated => user != null || unreachable;
 
-  AuthState copyWith({AppUser? user, bool? unreachable}) => AuthState(
-        user: user ?? this.user,
-        unreachable: unreachable ?? this.unreachable,
-      );
+  AuthState copyWith({AppUser? user, bool? unreachable}) =>
+      AuthState(user: user ?? this.user, unreachable: unreachable ?? this.unreachable);
 }
 
 final authStateProvider = StateNotifierProvider<AuthNotifier, AsyncValue<AuthState>>((ref) {
   return AuthNotifier(ref);
+});
+
+/// The signed-in user, or null while loading/signed out. Lets screens watch
+/// just the profile details they need (e.g. admin role) without depending on
+/// the whole auth state.
+final currentUserProvider = Provider<AppUser?>((ref) {
+  return ref.watch(authStateProvider).value?.user;
 });
 
 class AuthNotifier extends StateNotifier<AsyncValue<AuthState>> {
@@ -72,14 +82,44 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState>> {
   Timer? _retryTimer;
   bool _handlingExpiry = false;
 
-  Future<void> _init() async {
-    final storage = ref.read(storageServiceProvider);
-    final baseUrl = await storage.getBaseUrl();
-    if (baseUrl == null || baseUrl.isEmpty) {
-      state = const AsyncValue.data(AuthState());
-      return;
+  /// Drops every user-scoped Riverpod cache so data from one account can
+  /// never be shown to another account (or after sign-out).
+  void _invalidateUserScopedCaches() {
+    ref.invalidate(dashboardProvider);
+    ref.invalidate(peopleProvider);
+    ref.invalidate(groupsProvider);
+    ref.invalidate(peopleQueryProvider);
+    ref.invalidate(personDetailProvider);
+    ref.invalidate(personEventsProvider);
+  }
+
+  /// Applies a freshly authenticated user, clearing cached data when the
+  /// account changed.
+  void _applyAuthenticatedUser(AppUser user) {
+    final previousId = _lastUser?.id;
+    if (previousId != user.id) {
+      _invalidateUserScopedCaches();
     }
-    await validateSession();
+    _lastUser = user;
+    _cancelRetry();
+    state = AsyncValue.data(AuthState(user: user));
+    // Register this device for FCM and flush a pending notification tap.
+    unawaited(PushService.instance.onLogin());
+  }
+
+  Future<void> _init() async {
+    try {
+      final storage = ref.read(storageServiceProvider);
+      final baseUrl = await storage.getBaseUrl();
+      if (baseUrl == null || baseUrl.isEmpty) {
+        state = const AsyncValue.data(AuthState());
+        return;
+      }
+      await validateSession();
+    } catch (_) {
+      // Storage unavailable (or widget test without a channel): treat as signed out.
+      if (mounted) state = const AsyncValue.data(AuthState());
+    }
   }
 
   /// Validates the stored session against `GET /api/v1/me`.
@@ -110,12 +150,8 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState>> {
       final resp = await client.getMe();
       final status = resp.statusCode;
       if (status == 200 && resp.data is Map) {
-        final user = AppUser.fromJson(resp.data as Map<String, dynamic>);
-        _lastUser = user;
-        _cancelRetry();
-        state = AsyncValue.data(AuthState(user: user));
-        // Register this device for FCM and flush a pending notification tap.
-        unawaited(PushService.instance.onLogin());
+        final user = AppUser.fromJson(Map<String, dynamic>.from(resp.data as Map));
+        _applyAuthenticatedUser(user);
         return true;
       } else if (status == 401 || status == 403) {
         await _clearSession();
@@ -158,6 +194,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState>> {
     await storage.clearAuth();
     _lastUser = null;
     _cancelRetry();
+    _invalidateUserScopedCaches();
     state = const AsyncValue.data(AuthState());
   }
 
@@ -182,19 +219,21 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState>> {
       final resp = await client.login(username, password);
       if (resp.statusCode == 200 && resp.data is Map) {
         // cookies already persisted via interceptor
-        final user = AppUser.fromJson(resp.data as Map<String, dynamic>);
-        _lastUser = user;
-        _cancelRetry();
-        state = AsyncValue.data(AuthState(user: user));
-        unawaited(PushService.instance.onLogin());
+        final user = AppUser.fromJson(Map<String, dynamic>.from(resp.data as Map));
+        _applyAuthenticatedUser(user);
         ref.invalidate(baseUrlProvider);
         return true;
       } else {
-        state = AsyncValue.error(resp.data['message'] ?? 'Login failed', StackTrace.current);
+        final message = loginErrorMessage(resp.statusCode, resp.data);
+        state = AsyncValue.error(ApiException(message), StackTrace.current);
         return false;
       }
     } catch (e, st) {
-      state = AsyncValue.error(e, st);
+      final message = friendlyError(
+        e,
+        fallback: 'Could not reach the server. Check the server URL and your connection.',
+      );
+      state = AsyncValue.error(ApiException(message), st);
       return false;
     }
   }
@@ -206,6 +245,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState>> {
     await storage.clearAuth();
     _lastUser = null;
     _cancelRetry();
+    _invalidateUserScopedCaches();
     state = const AsyncValue.data(AuthState());
   }
 
