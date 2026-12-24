@@ -13,7 +13,9 @@ import 'dashboard_provider.dart';
 import 'people_provider.dart';
 import 'person_detail_provider.dart';
 
-final storageServiceProvider = Provider<StorageService>((ref) => StorageService());
+final storageServiceProvider = Provider<StorageService>(
+  (ref) => StorageService(),
+);
 
 final apiClientProvider = Provider<ApiClient>((ref) {
   final storage = ref.watch(storageServiceProvider);
@@ -54,13 +56,16 @@ class AuthState {
   /// signed in.
   bool get isAuthenticated => user != null || unreachable;
 
-  AuthState copyWith({AppUser? user, bool? unreachable}) =>
-      AuthState(user: user ?? this.user, unreachable: unreachable ?? this.unreachable);
+  AuthState copyWith({AppUser? user, bool? unreachable}) => AuthState(
+    user: user ?? this.user,
+    unreachable: unreachable ?? this.unreachable,
+  );
 }
 
-final authStateProvider = StateNotifierProvider<AuthNotifier, AsyncValue<AuthState>>((ref) {
-  return AuthNotifier(ref);
-});
+final authStateProvider =
+    StateNotifierProvider<AuthNotifier, AsyncValue<AuthState>>((ref) {
+      return AuthNotifier(ref);
+    });
 
 /// The signed-in user, or null while loading/signed out. Lets screens watch
 /// just the profile details they need (e.g. admin role) without depending on
@@ -150,7 +155,9 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState>> {
       final resp = await client.getMe();
       final status = resp.statusCode;
       if (status == 200 && resp.data is Map) {
-        final user = AppUser.fromJson(Map<String, dynamic>.from(resp.data as Map));
+        final user = AppUser.fromJson(
+          Map<String, dynamic>.from(resp.data as Map),
+        );
         _applyAuthenticatedUser(user);
         return true;
       } else if (status == 401 || status == 403) {
@@ -219,7 +226,9 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState>> {
       final resp = await client.login(username, password);
       if (resp.statusCode == 200 && resp.data is Map) {
         // cookies already persisted via interceptor
-        final user = AppUser.fromJson(Map<String, dynamic>.from(resp.data as Map));
+        final user = AppUser.fromJson(
+          Map<String, dynamic>.from(resp.data as Map),
+        );
         _applyAuthenticatedUser(user);
         ref.invalidate(baseUrlProvider);
         return true;
@@ -234,6 +243,35 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState>> {
         fallback: 'Could not reach the server. Check the server URL and your connection.',
       );
       state = AsyncValue.error(ApiException(message), st);
+      return false;
+    }
+  }
+
+  /// Finishes a 6-character device pairing approval. The poll response carries
+  /// the same normal session token + CSRF token a browser login would receive;
+  /// save them and validate against `/api/v1/me` exactly like other sign-ins.
+  Future<bool> completeDevicePairing(
+    String baseUrl,
+    String token,
+    String csrf,
+  ) async {
+    state = const AsyncValue.loading();
+    try {
+      final storage = ref.read(storageServiceProvider);
+      await storage.setBaseUrl(baseUrl);
+      await storage.saveSession(token);
+      if (csrf.isNotEmpty) {
+        await storage.setCsrf(csrf);
+      }
+      ref.invalidate(baseUrlProvider);
+      return await validateSession();
+    } catch (e, st) {
+      state = AsyncValue.error(
+        ApiException(
+          friendlyError(e, fallback: 'Device pairing could not be completed.'),
+        ),
+        st,
+      );
       return false;
     }
   }

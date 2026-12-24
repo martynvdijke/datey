@@ -1,0 +1,72 @@
+{{define "content"}}
+<div class="container py-4" style="max-width: 680px;">
+  <div class="card shadow-sm">
+    <div class="card-body p-4">
+      <div class="auth-brand mb-3" aria-hidden="true"><span class="brand-icon">D</span></div>
+      <h1 class="h4 mb-2">Approve device sign-in</h1>
+
+      {{if eq .Data.State "approved"}}
+        <div class="auth-alert mb-3" role="status">
+          <span class="auth-alert-icon" aria-hidden="true">✓</span>
+          <span>You're signed in on the device. You can close this page.</span>
+        </div>
+        <p class="text-muted small">The Datey app has received a normal session for your account.</p>
+      {{else if eq .Data.State "denied"}}
+        <div class="alert alert-warning" role="status">Sign-in was cancelled. The device was not signed in.</div>
+      {{else if eq .Data.State "expired"}}
+        <div class="alert alert-danger" role="alert">{{if .Data.Message}}{{.Data.Message}}{{else}}This sign-in request has expired. Start again from the app.{{end}}</div>
+      {{else if eq .Data.State "invalid"}}
+        <div class="alert alert-danger" role="alert">{{if .Data.Message}}{{.Data.Message}}{{else}}That sign-in code is not valid. Check the code on your device and try again.{{end}}</div>
+      {{else if eq .Data.State "error"}}
+        <div class="alert alert-danger" role="alert">{{if .Data.Message}}{{.Data.Message}}{{else}}Something went wrong. Try again.{{end}}</div>
+      {{else if eq .Data.State "pending"}}
+        <p class="text-muted">Check that this code matches the one shown in the Datey app on your device.</p>
+        <div class="text-center my-4">
+          <div class="display-5 fw-bold font-monospace" style="letter-spacing: 0.15em;">{{.Data.CodeDisplay}}</div>
+        </div>
+        <dl class="row small mb-3">
+          <dt class="col-sm-4">Device</dt>
+          <dd class="col-sm-8">{{if .Data.Device}}{{.Data.Device}}{{else}}Unknown device{{end}}</dd>
+          <dt class="col-sm-4">Requested from IP</dt>
+          <dd class="col-sm-8">{{if .Data.IP}}{{.Data.IP}}{{else}}Unknown{{end}}</dd>
+          <dt class="col-sm-4">Requested</dt>
+          <dd class="col-sm-8">{{.Data.RequestedAt}}</dd>
+          <dt class="col-sm-4">Expires</dt>
+          <dd class="col-sm-8">{{.Data.ExpiresAt}}</dd>
+        </dl>
+        <div class="alert alert-warning small" role="alert">
+          Only approve if you started this sign-in yourself. Approving signs the device into your Datey account.
+        </div>
+      {{else}}
+        <p class="text-muted">Enter the 6-character code shown in the Datey app on your device, then approve or cancel the sign-in.</p>
+      {{end}}
+
+      <hr class="my-4">
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <form method="POST" action="/auth/device/approve">
+            {{template "csrfField" .}}
+            <label for="approve-code" class="form-label fw-semibold">Approve sign-in</label>
+            <input type="text" class="form-control font-monospace mb-2" id="approve-code" name="code"
+                   maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                   placeholder="ABC123" value="{{.Data.Code}}" required>
+            <button type="submit" class="btn btn-dark w-100">Approve sign-in</button>
+          </form>
+        </div>
+        <div class="col-md-6">
+          <form method="POST" action="/auth/device/deny">
+            {{template "csrfField" .}}
+            <label for="deny-code" class="form-label fw-semibold">Cancel request</label>
+            <input type="text" class="form-control font-monospace mb-2" id="deny-code" name="code"
+                   maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                   placeholder="ABC123" value="{{.Data.Code}}" required>
+            <button type="submit" class="btn btn-outline-secondary w-100">Cancel sign-in</button>
+          </form>
+        </div>
+      </div>
+      <p class="text-muted small mt-3 mb-0">{{if .User}}Signed in as {{.User.Username}}. {{end}}Codes are 6 characters and expire after 10 minutes.</p>
+    </div>
+  </div>
+</div>
+{{end}}

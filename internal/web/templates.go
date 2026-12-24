@@ -122,6 +122,7 @@ func loadTemplates() (map[string]*template.Template, error) {
 		"subscriptions.html",
 		"error.html",
 		"login.html",
+		"device.html",
 		"setup.html",
 		"users.html",
 		"api_tokens.html",

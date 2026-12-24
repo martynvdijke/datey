@@ -15,6 +15,7 @@
 
       <form method="POST" action="/login">
         {{template "csrfField" .}}
+        {{if .Next}}<input type="hidden" name="next" value="{{.Next}}">{{end}}
         <div class="mb-3">
           <label for="username" class="form-label">Username {{template "requiredIndicator" .}}</label>
           <input type="text" class="form-control" id="username" name="username" required autofocus
@@ -39,6 +40,7 @@
             <p class="card-text small text-muted mb-3">Shared demo account @{{.DemoHandle}}, password <code>{{.DemoPassword}}</code>. Anyone can use it.</p>
             <form method="POST" action="/login">
               {{template "csrfField" .}}
+              {{if .Next}}<input type="hidden" name="next" value="{{.Next}}">{{end}}
               <input type="hidden" name="username" value="{{.DemoHandle}}">
               <input type="hidden" name="password" value="{{.DemoPassword}}">
               <button type="submit" class="btn btn-outline-dark w-100">Log in as @{{.DemoHandle}}</button>
@@ -49,7 +51,7 @@
 
       {{if .OIDCEnabled}}
         <div class="auth-divider" aria-hidden="true"></div>
-        <a href="/api/auth/oidc/login" class="btn btn-outline-dark w-100">Login with Authelia</a>
+        <a href="/api/auth/oidc/login{{if .Next}}?next={{.Next | urlquery}}{{end}}" class="btn btn-outline-dark w-100">Login with Authelia</a>
       {{end}}
 
       {{if .EmailConfigured}}

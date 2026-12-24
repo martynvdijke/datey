@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -56,11 +57,36 @@ func IsBearerAuth(ctx context.Context) bool {
 // requests (so the login page is never swapped into a partial target) and a
 // normal 303 for regular navigations/forms.
 func (h *Handler) authRedirectLogin(w http.ResponseWriter, r *http.Request) {
+	target := "/login"
+	if r.URL.Path == "/auth/device" || r.URL.Path == "/auth/device/approve" || r.URL.Path == "/auth/device/deny" {
+		next := r.URL.RequestURI()
+		if safeNextPath(next) != "" {
+			target = "/login?next=" + url.QueryEscape(next)
+		}
+	}
 	if isHTMX(r) {
-		htmxRedirect(w, "/login")
+		htmxRedirect(w, target)
 		return
 	}
-	http.Redirect(w, r, "/login", http.StatusSeeOther)
+	http.Redirect(w, r, target, http.StatusSeeOther)
+}
+
+// safeNextPath accepts only same-origin absolute paths for post-login
+// redirects, rejecting protocol-relative URLs, backslashes and control
+// characters.
+func safeNextPath(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || !strings.HasPrefix(raw, "/") || strings.HasPrefix(raw, "//") {
+		return ""
+	}
+	if strings.ContainsAny(raw, "\\\r\n") {
+		return ""
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.IsAbs() || u.Host != "" {
+		return ""
+	}
+	return raw
 }
 
 // Auth middleware checks for a valid session cookie and injects the user into
@@ -185,7 +211,7 @@ func (h *Handler) SetupRedirect(next http.Handler) http.Handler {
 		// Skip for setup, login, logout, health endpoints, OIDC round-trip, and the public
 		// iCal feeds (which are key-protected and may be configured purely
 		// via environment variables before any user exists).
-		if r.URL.Path == "/setup" || r.URL.Path == "/login" || r.URL.Path == "/logout" || r.URL.Path == "/health" || r.URL.Path == "/privacy" || r.URL.Path == "/terms" || r.URL.Path == "/account/delete" || strings.HasPrefix(r.URL.Path, "/api/auth/oidc") || r.URL.Path == "/api/auth/mobile/exchange" || strings.HasPrefix(r.URL.Path, "/ical") {
+		if r.URL.Path == "/setup" || r.URL.Path == "/login" || r.URL.Path == "/logout" || r.URL.Path == "/health" || r.URL.Path == "/privacy" || r.URL.Path == "/terms" || r.URL.Path == "/account/delete" || strings.HasPrefix(r.URL.Path, "/api/auth/oidc") || r.URL.Path == "/api/auth/mobile/exchange" || strings.HasPrefix(r.URL.Path, "/auth/device/") || strings.HasPrefix(r.URL.Path, "/ical") {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -209,18 +235,25 @@ func getUserID(r *http.Request) int {
 }
 
 func (h *Handler) loginPage(w http.ResponseWriter, r *http.Request) {
-	// If already authenticated, redirect to dashboard
+	next := safeNextPath(r.URL.Query().Get("next"))
+	// If already authenticated, redirect to dashboard (or the pending target)
 	if u := UserFromContext(r.Context()); u != nil {
+		if next != "" {
+			http.Redirect(w, r, next, http.StatusSeeOther)
+			return
+		}
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
 	h.renderAuth(w, r, "login.html", map[string]any{
 		"Title": "Datey - Login",
+		"Next":  next,
 	})
 }
 
 func (h *Handler) loginPost(w http.ResponseWriter, r *http.Request) {
 	isJSON := wantsJSON(r) || strings.Contains(r.Header.Get("Content-Type"), "application/json")
+	next := safeNextPath(r.URL.Query().Get("next"))
 	var username, password string
 	if isJSON {
 		var body struct {
@@ -240,6 +273,9 @@ func (h *Handler) loginPost(w http.ResponseWriter, r *http.Request) {
 		}
 		username = r.FormValue("username")
 		password = r.FormValue("password")
+		if formNext := safeNextPath(r.FormValue("next")); formNext != "" {
+			next = formNext
+		}
 	}
 
 	if username == "" || password == "" {
@@ -250,6 +286,7 @@ func (h *Handler) loginPost(w http.ResponseWriter, r *http.Request) {
 		h.renderAuth(w, r, "login.html", map[string]any{
 			"Title": "Datey - Login",
 			"Error": "Username and password are required",
+			"Next":  next,
 			"FormData": map[string]string{
 				"Username": username,
 			},
@@ -270,6 +307,7 @@ func (h *Handler) loginPost(w http.ResponseWriter, r *http.Request) {
 		h.renderAuth(w, r, "login.html", map[string]any{
 			"Title": "Datey - Login",
 			"Error": "Too many login attempts. Please try again later.",
+			"Next":  next,
 			"FormData": map[string]string{
 				"Username": username,
 			},
@@ -288,6 +326,7 @@ func (h *Handler) loginPost(w http.ResponseWriter, r *http.Request) {
 		h.renderAuth(w, r, "login.html", map[string]any{
 			"Title": "Datey - Login",
 			"Error": "Invalid username or password",
+			"Next":  next,
 			"FormData": map[string]string{
 				"Username": username,
 			},
@@ -304,6 +343,7 @@ func (h *Handler) loginPost(w http.ResponseWriter, r *http.Request) {
 		h.renderAuth(w, r, "login.html", map[string]any{
 			"Title": "Datey - Login",
 			"Error": "Invalid username or password",
+			"Next":  next,
 			"FormData": map[string]string{
 				"Username": username,
 			},
@@ -325,6 +365,10 @@ func (h *Handler) loginPost(w http.ResponseWriter, r *http.Request) {
 	h.auditRecord(r, "auth.login_success", username)
 	if isJSON {
 		writeAPIJSON(w, http.StatusOK, UserDTO{ID: u.ID, Username: u.Username, Role: string(u.Role), LinkedPersonID: u.LinkedPersonID})
+		return
+	}
+	if next != "" {
+		http.Redirect(w, r, next, http.StatusSeeOther)
 		return
 	}
 	http.Redirect(w, r, "/", http.StatusSeeOther)
