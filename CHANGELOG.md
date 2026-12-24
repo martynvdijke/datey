@@ -1,3 +1,10 @@
+## [1.63.11](https://github.com/martynvdijke/datey/compare/v1.63.10...v1.63.11) (2026-12-24)
+
+
+### Bug Fixes
+
+* **mobile:** load authenticated person avatars ([fcbb93d](https://github.com/martynvdijke/datey/commit/fcbb93d8548bd08d5973c39632864fe9c6f44013))
+
 ## [1.63.10](https://github.com/martynvdijke/datey/compare/v1.63.9...v1.63.10) (2026-12-23)
 
 
