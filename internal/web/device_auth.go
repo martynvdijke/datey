@@ -675,10 +675,11 @@ func (h *Handler) deviceApprovalPage(w http.ResponseWriter, r *http.Request) {
 				page.Code = code
 				page.CodeDisplay = formatDeviceCodeDisplay(code)
 				data = page
-				if data.State == "expired" {
+				switch data.State {
+				case "expired":
 					data.Message = "This sign-in request has expired. Start again from the app."
 					status = http.StatusBadRequest
-				} else if data.State == "invalid" {
+				case "invalid":
 					status = http.StatusBadRequest
 				}
 			}
