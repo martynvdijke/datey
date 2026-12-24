@@ -154,6 +154,12 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 
 	r.Post("/api/telegram/webhook", h.telegramWebhook)
 
+	// Personal read-only MCP server (Streamable HTTP). Own auth: static bearer
+	// MCP_TOKEN checked inside the handler, outside the session/CSRF chain.
+	// Registered on the top-level router so BearerAuth, CSRF, SetupRedirect and
+	// Locale middleware never touch it; non-POST methods get a JSON-RPC 405.
+	r.HandleFunc("/api/mcp", h.MCP)
+
 	// Mobile OIDC handoff exchange. Public and outside the CSRF/SetupRedirect
 	// group: the one-time code is the proof of login and no session cookie
 	// exists yet when the app calls this endpoint.

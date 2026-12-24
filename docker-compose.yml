@@ -39,6 +39,9 @@ services:
       # Umami Analytics
       - UMAMI_URL=
       - UMAMI_WEBSITE_ID=
+      # MCP server at POST /api/mcp. MCP_TOKEN unset/empty disables the endpoint.
+      - MCP_TOKEN=
+      - MCP_USER_ID=
       # OIDC login via Authelia (see openspec/changes/add-authelia-oidc).
       # Secret via file (Docker secret) or env — never commit the value.
       - OIDC_ENABLED=false

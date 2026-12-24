@@ -372,6 +372,7 @@ datey/
 | `POST` | `/push/unsubscribe` | Remove a Web Push subscription (authenticated) |
 | `GET` | `/push/vapid-public-key` | Public VAPID key for establishing browser subscriptions (authenticated) |
 | `GET` | `/events/stream` | SSE stream of real-time notifications (authenticated) |
+| `POST` | `/api/mcp` | Personal read-only MCP server (Streamable HTTP, `Authorization: Bearer <MCP_TOKEN>`; 401 when `MCP_TOKEN` is unset) |
 | `POST` | `/api/v1/devices` | Register an FCM device token `{token, platform}` (authenticated) |
 | `DELETE` | `/api/v1/devices` | Unregister an FCM device token `{token}` (authenticated) |
 | `GET` | `/health` | Health check |
@@ -400,6 +401,76 @@ Behavior:
 - Bearer requests bypass CSRF double-submit checks (they carry no browser credentials); browser sessions keep full CSRF protection.
 - Every state-changing route still requires an authenticated user — anonymous writes (e.g. `POST /calendar/import`) are rejected and leave data untouched.
 - All read-only feeds are key-protected, including the TRMNL feeds (`/api/trmnl/stats`, `/api/trmnl/birthdays`). TRMNL devices use a per-device API token (created/rotated/revoked under Settings → API Tokens) sent as an `Authorization: Bearer` header; a legacy shared `TRMNL_KEY` / `?key=` URL remains supported for existing devices.
+
+## MCP Server
+
+Datey exposes a personal, read-only [Model Context Protocol](https://modelcontextprotocol.io/)
+server over Streamable HTTP at `POST /api/mcp`. It uses the shared address book
+and is independent of session and API-token auth: every request must carry the
+static bearer token from `MCP_TOKEN`.
+
+```bash
+curl -X POST https://datey.example.com/api/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+Environment variables:
+
+| Variable | Description |
+|---|---|
+| `MCP_TOKEN` | Shared secret required as `Authorization: Bearer <token>` (constant-time compared). When unset or empty the endpoint is disabled and answers `401` with a JSON-RPC `-32001 unauthorized` error. |
+| `MCP_USER_ID` | Optional user ID the calls act as. Defaults to the oldest account. An unknown or non-numeric value fails the tool call; the acting user is reported in every tool result as `user`. |
+
+Protocol notes:
+
+- `POST` only — `GET`/`DELETE` return `405` with `Allow: POST`. Body limit is 4 MiB (`413`), JSON-RPC batch arrays are rejected (`400`), malformed JSON is `-32700`, unknown methods `-32601`, unknown tools `-32602`.
+- Supported protocol versions (`MCP-Protocol-Version` header, negotiated on `initialize`; default and fallback `2025-11-25`): `2024-11-05`, `2025-03-26`, `2025-06-18`, `2025-11-25`. Responses carry `Cache-Control: no-store`.
+- Notifications (requests without an `id`) are acknowledged with `202` and an empty body.
+- Every list tool accepts `limit` (default 100, max 500) and returns `count` (returned rows), `total_matched` (rows before the limit) and the items.
+
+Available tools:
+
+| Tool | Arguments | Description |
+|---|---|---|
+| `list_upcoming_events` | `days` (1–366, default 30), `limit` | Event occurrences from today through the next N days, with annual recurrence and lunar conversion applied |
+| `list_events_in_range` | `start`, `end` (`YYYY-MM-DD`, inclusive; default today → +30 days, max 3660-day span), `limit` | Event occurrences inside an explicit date window |
+| `get_person` | `id` or `name` | One person with events, groups, tags, open gift-idea count and next birthday |
+| `search_people` | `query`, `group_id`, `limit` | People by partial name and/or group membership, with birthdays and gift-idea counts |
+| `list_upcoming_birthdays` | `days` (1–730, default 365), `limit` | Birthdays in the window plus the single next birthday overall and the age each person turns |
+| `list_gift_ideas` | `person_id`, `status` (`idea`, `purchased`, `given`, `archived`, `all`), `limit` | Gift ideas with status, price in cents and the person they are for |
+| `list_groups` | `limit` | Groups with description, member count and member names |
+| `list_recurring_rules` | `include_disabled`, `limit` | Recurring rules with pattern fields and their next occurrence date |
+
+Every tool result carries both a pretty-printed JSON text block and
+`structuredContent`; tool-level failures (invalid arguments, unknown person)
+return `isError: true` with the message in the text block.
+
+Example OpenCode remote MCP configuration:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "datey": {
+        "type": "remote",
+        "url": "https://datey.example.com/api/mcp",
+        "headers": {
+          "Authorization": "Bearer {file:/root/.config/opencode/secrets/datey_mcp_token}"
+        },
+        "oauth": false,
+        "disabled": false,
+        "codemode": false
+      }
+    }
+  }
+}
+```
+
+Store the `MCP_TOKEN` value in the referenced secret file and keep it readable
+only by its owner (`chmod 600`).
 
 ## Adding a Language
 
