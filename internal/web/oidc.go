@@ -25,6 +25,7 @@ const (
 	oidcNonceCookie    = "oidc_nonce"
 	oidcVerifierCookie = "oidc_verifier"
 	oidcMobileCookie   = "oidc_mobile"
+	oidcNextCookie     = "oidc_next"
 	oidcCookieMaxAge   = 600 // 10 minutes — just long enough to finish the IdP round-trip
 	oidcAdminGroup     = "admins"
 )
@@ -167,6 +168,12 @@ func (h *Handler) oidcLogin(w http.ResponseWriter, r *http.Request) {
 		oidcClearCookie(w, oidcMobileCookie)
 	}
 
+	if next := safeNextPath(r.URL.Query().Get("next")); next != "" {
+		oidcSetCookie(w, r, oidcNextCookie, url.QueryEscape(next))
+	} else if c, err := r.Cookie(oidcNextCookie); err == nil && c.Value != "" {
+		oidcClearCookie(w, oidcNextCookie)
+	}
+
 	authURL := h.oidcOAuthConfig(r, provider).AuthCodeURL(state,
 		oauth2.SetAuthURLParam("code_challenge", oauth2.S256ChallengeFromVerifier(verifier)),
 		oauth2.SetAuthURLParam("code_challenge_method", "S256"),
@@ -299,7 +306,16 @@ func (h *Handler) oidcCallback(w http.ResponseWriter, r *http.Request) {
 	}
 	h.sessions.SetCookie(w, raw, oidcSecure(r))
 	h.auditRecord(r, "auth.login_success", u.Username)
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	dest := "/"
+	if c, err := r.Cookie(oidcNextCookie); err == nil && c.Value != "" {
+		if decoded, err := url.QueryUnescape(c.Value); err == nil {
+			if next := safeNextPath(decoded); next != "" {
+				dest = next
+			}
+		}
+		oidcClearCookie(w, oidcNextCookie)
+	}
+	http.Redirect(w, r, dest, http.StatusSeeOther)
 }
 
 // oidcFindOrProvision links by oidc_sub, then verified email, else creates.

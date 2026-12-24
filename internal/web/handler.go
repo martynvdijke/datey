@@ -35,33 +35,37 @@ import (
 )
 
 type Handler struct {
-	cfg                 *config.Config
-	client              *ent.Client
-	templates           map[string]*template.Template
-	users               *repository.UserRepository
-	sessions            *session.Store
-	people              *repository.PersonRepository
-	groups              *repository.GroupRepository
-	tags                *repository.TagRepository
-	events              *repository.EventRepository
-	groupNotes          *repository.GroupNoteRepository
-	personNotes         *repository.PersonNoteRepository
-	giftIdeas           *repository.GiftIdeaRepository
-	relationships       *repository.RelationshipRepository
-	notifReg            *notifier.Registry
-	recurringRules      *repository.RecurringRuleRepository
-	pushSubs            *repository.PushSubscriptionRepository
-	logStore            *logstore.Store
-	settingsStore       *settings.Store
-	loginLimiter        *rateLimiter
-	forgotLimiter       *rateLimiter
-	passwordResetTokens *repository.PasswordResetTokenRepository
-	apiTokens           *repository.ApiTokenRepository
-	immich              *immich.Client
-	photoStore          *photos.Store
-	audit               auditRecorder
-	telegram            telegramUpdateHandler
-	accounts            *account.Service
+	cfg                     *config.Config
+	client                  *ent.Client
+	templates               map[string]*template.Template
+	users                   *repository.UserRepository
+	sessions                *session.Store
+	people                  *repository.PersonRepository
+	groups                  *repository.GroupRepository
+	tags                    *repository.TagRepository
+	events                  *repository.EventRepository
+	groupNotes              *repository.GroupNoteRepository
+	personNotes             *repository.PersonNoteRepository
+	giftIdeas               *repository.GiftIdeaRepository
+	relationships           *repository.RelationshipRepository
+	notifReg                *notifier.Registry
+	recurringRules          *repository.RecurringRuleRepository
+	pushSubs                *repository.PushSubscriptionRepository
+	logStore                *logstore.Store
+	settingsStore           *settings.Store
+	loginLimiter            *rateLimiter
+	forgotLimiter           *rateLimiter
+	deviceStartHourLimiter  *rateLimiter
+	deviceStartBurstLimiter *rateLimiter
+	devicePollLimiter       *rateLimiter
+	deviceApproveLimiter    *rateLimiter
+	passwordResetTokens     *repository.PasswordResetTokenRepository
+	apiTokens               *repository.ApiTokenRepository
+	immich                  *immich.Client
+	photoStore              *photos.Store
+	audit                   auditRecorder
+	telegram                telegramUpdateHandler
+	accounts                *account.Service
 	// broker fans out in-app realtime notifications over SSE.
 	broker *Broker
 	// newItems dispatches new-person / new-event notifications.
@@ -98,34 +102,38 @@ func NewHandler(cfg *config.Config, client *ent.Client, notifReg *notifier.Regis
 	}
 
 	return &Handler{
-		cfg:                 cfg,
-		client:              client,
-		templates:           templates,
-		users:               repository.NewUserRepository(client),
-		sessions:            session.NewStore(client),
-		people:              people,
-		groups:              repository.NewGroupRepository(client),
-		tags:                repository.NewTagRepository(client),
-		events:              events,
-		telegram:            telegram.New(cfg, events, people),
-		groupNotes:          repository.NewGroupNoteRepository(client),
-		personNotes:         repository.NewPersonNoteRepository(client),
-		giftIdeas:           repository.NewGiftIdeaRepository(client),
-		relationships:       repository.NewRelationshipRepository(client),
-		notifReg:            notifReg,
-		recurringRules:      repository.NewRecurringRuleRepository(client),
-		pushSubs:            repository.NewPushSubscriptionRepository(client),
-		logStore:            logStore,
-		settingsStore:       settings.New(client),
-		loginLimiter:        newRateLimiter(5, 60*time.Second),
-		forgotLimiter:       newRateLimiter(5, 15*time.Minute),
-		passwordResetTokens: repository.NewPasswordResetTokenRepository(client),
-		apiTokens:           repository.NewApiTokenRepository(client),
-		immich:              immich.New(cfg.ImmichURL, cfg.ImmichAPIKey),
-		photoStore:          photos.NewStore(cfg.DataDir),
-		accounts:            account.New(client),
-		broker:              broker,
-		newItems:            notifier.NewNewItemDispatcher(cfg, client, webpush, fcm, broker),
+		cfg:                     cfg,
+		client:                  client,
+		templates:               templates,
+		users:                   repository.NewUserRepository(client),
+		sessions:                session.NewStore(client),
+		people:                  people,
+		groups:                  repository.NewGroupRepository(client),
+		tags:                    repository.NewTagRepository(client),
+		events:                  events,
+		telegram:                telegram.New(cfg, events, people),
+		groupNotes:              repository.NewGroupNoteRepository(client),
+		personNotes:             repository.NewPersonNoteRepository(client),
+		giftIdeas:               repository.NewGiftIdeaRepository(client),
+		relationships:           repository.NewRelationshipRepository(client),
+		notifReg:                notifReg,
+		recurringRules:          repository.NewRecurringRuleRepository(client),
+		pushSubs:                repository.NewPushSubscriptionRepository(client),
+		logStore:                logStore,
+		settingsStore:           settings.New(client),
+		loginLimiter:            newRateLimiter(5, 60*time.Second),
+		forgotLimiter:           newRateLimiter(5, 15*time.Minute),
+		deviceStartHourLimiter:  newRateLimiter(10, time.Hour),
+		deviceStartBurstLimiter: newRateLimiter(5, time.Minute),
+		devicePollLimiter:       newRateLimiter(60, time.Minute),
+		deviceApproveLimiter:    newRateLimiter(10, 15*time.Minute),
+		passwordResetTokens:     repository.NewPasswordResetTokenRepository(client),
+		apiTokens:               repository.NewApiTokenRepository(client),
+		immich:                  immich.New(cfg.ImmichURL, cfg.ImmichAPIKey),
+		photoStore:              photos.NewStore(cfg.DataDir),
+		accounts:                account.New(client),
+		broker:                  broker,
+		newItems:                notifier.NewNewItemDispatcher(cfg, client, webpush, fcm, broker),
 	}
 }
 
@@ -164,6 +172,12 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 	// group: the one-time code is the proof of login and no session cookie
 	// exists yet when the app calls this endpoint.
 	r.Post("/api/auth/mobile/exchange", h.mobileAuthExchange)
+
+	// Device pairing API endpoints (6-character code). Public JSON, outside
+	// SetupRedirect, cookie auth and CSRF: the app has no credentials yet and
+	// the device code itself proves the poll request in the browser flow.
+	r.Post("/auth/device/start", h.deviceStart)
+	r.Post("/auth/device/poll", h.devicePoll)
 
 	// Versioned JSON write API — bearer API token or session cookie.
 	// Own group: BearerAuth → APIAuthJSON (JSON 401) → CSRF. APIAuthJSON must
@@ -251,6 +265,11 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 		r.Group(func(r chi.Router) {
 			r.Use(h.Auth)
 			r.Use(h.Locale)
+
+			// 6-character device pairing approval page (signed-in browser).
+			r.Get("/auth/device", h.deviceApprovalPage)
+			r.Post("/auth/device/approve", h.deviceApprove)
+			r.Post("/auth/device/deny", h.deviceDeny)
 
 			r.Get("/api/me", h.apiMe)
 			r.Delete("/api/me", h.apiDeleteMe)
