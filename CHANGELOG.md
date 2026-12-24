@@ -1,3 +1,10 @@
+# [1.65.0](https://github.com/martynvdijke/datey/compare/v1.64.0...v1.65.0) (2026-12-24)
+
+
+### Features
+
+* **mcp:** add personal MCP server ([#126](https://github.com/martynvdijke/datey/issues/126)) ([6131fa8](https://github.com/martynvdijke/datey/commit/6131fa81ca30c332ef31bfa37f842f64b6f88645))
+
 # [1.64.0](https://github.com/martynvdijke/datey/compare/v1.63.11...v1.64.0) (2026-12-24)
 
 
