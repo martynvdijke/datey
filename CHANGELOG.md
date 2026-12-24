@@ -1,3 +1,11 @@
+# [1.64.0](https://github.com/martynvdijke/datey/compare/v1.63.11...v1.64.0) (2026-12-24)
+
+
+### Features
+
+* **mobile:** polish UX and fix fresh-install sign-in ([58d3185](https://github.com/martynvdijke/datey/commit/58d31850b70b046d0dd345fb2f03991b4dff99df))
+* **web:** polish UX, accessibility and calendar flows ([efb3009](https://github.com/martynvdijke/datey/commit/efb3009fb6d45c8aaffaf5da6ccce011843e5ac8))
+
 ## [1.63.11](https://github.com/martynvdijke/datey/compare/v1.63.10...v1.63.11) (2026-12-24)
 
 
