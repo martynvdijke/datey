@@ -23,12 +23,13 @@ type icsPreviewItem struct {
 }
 
 type icsImportPreviewData struct {
-	Items    []icsPreviewItem
-	Ready    int
-	Dupe     int
-	People   []personOption
-	Types    []string
-	Selected string
+	Items     []icsPreviewItem
+	Ready     int
+	Dupe      int
+	People    []personOption
+	Types     []string
+	Selected  string
+	CSRFToken string
 }
 
 type icsImportResults struct {
@@ -126,17 +127,18 @@ func (h *Handler) handleImportICS(w http.ResponseWriter, r *http.Request) {
 	}
 
 	tmpl := h.templates["calendar.html"]
-	if partial := tmpl.Lookup("icsImportPreview"); partial != nil {
+	if tmpl.Lookup("icsImportPreview") != nil {
 		h.setHXTrigger(w, toastMsg, toastType)
 		data := icsImportPreviewData{
-			Items:    items,
-			Ready:    ready,
-			Dupe:     dupes,
-			People:   h.personOptions(r.Context()),
-			Types:    []string{"custom", "birthday", "anniversary", "wedding", "holiday", "meeting"},
-			Selected: eventType,
+			Items:     items,
+			Ready:     ready,
+			Dupe:      dupes,
+			People:    h.personOptions(r.Context()),
+			Types:     []string{"custom", "birthday", "anniversary", "wedding", "holiday", "meeting"},
+			Selected:  eventType,
+			CSRFToken: csrfTokenFromContext(r.Context()),
 		}
-		if err := partial.Execute(w, data); err != nil {
+		if err := h.renderPartial(w, r, "calendar.html", "icsImportPreview", data); err != nil {
 			slog.Error("import ics: render preview", "error", err)
 			http.Error(w, "internal error", http.StatusInternalServerError)
 		}
@@ -195,9 +197,9 @@ func (h *Handler) handleConfirmICS(w http.ResponseWriter, r *http.Request) {
 	}
 
 	tmpl := h.templates["calendar.html"]
-	if partial := tmpl.Lookup("icsImportResults"); partial != nil {
+	if tmpl.Lookup("icsImportResults") != nil {
 		h.setHXTrigger(w, toastMsg, toastType)
-		if err := partial.Execute(w, icsImportResults{Imported: imported, Skipped: skipped}); err != nil {
+		if err := h.renderPartial(w, r, "calendar.html", "icsImportResults", icsImportResults{Imported: imported, Skipped: skipped}); err != nil {
 			slog.Error("import ics: render results", "error", err)
 			http.Error(w, "internal error", http.StatusInternalServerError)
 		}
@@ -228,8 +230,8 @@ func (h *Handler) renderICSMessage(w http.ResponseWriter, r *http.Request, toast
 	}
 	h.setHXTrigger(w, message, toastType)
 	tmpl := h.templates["calendar.html"]
-	if partial := tmpl.Lookup("icsImportPreview"); partial != nil {
-		if err := partial.Execute(w, icsImportPreviewData{}); err != nil {
+	if tmpl.Lookup("icsImportPreview") != nil {
+		if err := h.renderPartial(w, r, "calendar.html", "icsImportPreview", icsImportPreviewData{CSRFToken: csrfTokenFromContext(r.Context())}); err != nil {
 			slog.Error("import ics: render error preview", "error", err)
 		}
 		return

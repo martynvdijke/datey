@@ -117,6 +117,28 @@ func getReq(r chi.Router, path string, headers map[string]string) *httptest.Resp
 	return w
 }
 
+func TestApiTokensPage_ShowsSettingsTabsWithActiveState(t *testing.T) {
+	h := newTestWebHandler(t)
+	r := setupSecureRouter(h)
+	_, sess := createUserWithSession(t, h, "tabuser")
+
+	req := httptest.NewRequest("GET", "/settings/api-tokens", nil)
+	req.AddCookie(&http.Cookie{Name: "session", Value: sess})
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("GET /settings/api-tokens = %d, want 200", w.Code)
+	}
+	body := w.Body.String()
+	if !strings.Contains(body, `class="nav nav-tabs"`) {
+		t.Error("API tokens page missing settings tabs")
+	}
+	if !strings.Contains(body, `class="nav-link active" href="/settings/api-tokens"`) {
+		t.Error("API tokens tab should be marked active")
+	}
+}
+
 // --- Key-protected reads stay usable by TRMNL devices without a session ---
 
 func TestPublicTRMNLReads_RequireFeedKey(t *testing.T) {

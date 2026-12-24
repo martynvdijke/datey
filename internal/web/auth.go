@@ -52,6 +52,17 @@ func IsBearerAuth(ctx context.Context) bool {
 	return ok && v
 }
 
+// authRedirectLogin sends the browser to /login using HX-Redirect for HTMX
+// requests (so the login page is never swapped into a partial target) and a
+// normal 303 for regular navigations/forms.
+func (h *Handler) authRedirectLogin(w http.ResponseWriter, r *http.Request) {
+	if isHTMX(r) {
+		htmxRedirect(w, "/login")
+		return
+	}
+	http.Redirect(w, r, "/login", http.StatusSeeOther)
+}
+
 // Auth middleware checks for a valid session cookie and injects the user into
 // the request context. Requests already authenticated upstream via a bearer
 // API token (see BearerAuth) pass straight through.
@@ -64,14 +75,14 @@ func (h *Handler) Auth(next http.Handler) http.Handler {
 
 		token, err := session.ReadCookie(r)
 		if err != nil {
-			http.Redirect(w, r, "/login", http.StatusSeeOther)
+			h.authRedirectLogin(w, r)
 			return
 		}
 
 		sess, extended, err := h.sessions.GetByTokenWithRefresh(r.Context(), token)
 		if err != nil {
 			session.ClearCookie(w)
-			http.Redirect(w, r, "/login", http.StatusSeeOther)
+			h.authRedirectLogin(w, r)
 			return
 		}
 		if extended {
@@ -81,7 +92,7 @@ func (h *Handler) Auth(next http.Handler) http.Handler {
 		u, err := h.users.GetByID(r.Context(), sess.Edges.User.ID)
 		if err != nil {
 			session.ClearCookie(w)
-			http.Redirect(w, r, "/login", http.StatusSeeOther)
+			h.authRedirectLogin(w, r)
 			return
 		}
 
@@ -156,6 +167,10 @@ func rejectBearer(w http.ResponseWriter) {
 func (h *Handler) Admin(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !IsAdmin(r.Context()) {
+			if h.templates != nil && h.notifReg != nil {
+				h.renderError(w, r, http.StatusForbidden)
+				return
+			}
 			http.Error(w, "Forbidden", http.StatusForbidden)
 			return
 		}

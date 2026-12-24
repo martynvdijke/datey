@@ -419,11 +419,16 @@ func TestCSVImport_UnauthenticatedRejected(t *testing.T) {
 	rr := httptest.NewRecorder()
 	router.ServeHTTP(rr, req)
 
-	if rr.Code != http.StatusSeeOther {
-		t.Fatalf("status = %d, want 303 redirect to login", rr.Code)
+	// HTMX requests get an HX-Redirect instead of a 303 so the login page is
+	// never swapped into the upload preview target.
+	if rr.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200 with HX-Redirect", rr.Code)
 	}
-	if loc := rr.Header().Get("Location"); loc != "/login" {
-		t.Errorf("Location = %q, want /login", loc)
+	if loc := rr.Header().Get("HX-Redirect"); loc != "/login" {
+		t.Errorf("HX-Redirect = %q, want /login", loc)
+	}
+	if loc := rr.Header().Get("Location"); loc != "" {
+		t.Errorf("unexpected Location header %q for HTMX auth redirect", loc)
 	}
 }
 

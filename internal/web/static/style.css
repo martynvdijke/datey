@@ -15,15 +15,18 @@
    */
   --bs-primary: #4f46e5;
   --bs-primary-rgb: 79, 70, 229;
-  --bs-success: #059669;
+  --bs-success: #047857;
+  --bs-success-rgb: 4, 120, 87;
   --bs-warning: #d97706;
   --bs-danger: #dc2626;
-  --bs-info: #0891b2;
+  --bs-info: #0e7490;
+  --bs-info-rgb: 14, 116, 144;
   --bs-secondary: #6b7280;
 
-  /* Warm event-type colours */
+  /* Warm event-type colours. Anniversaries use a deeper orange so white
+     badge text clears WCAG AA (4.5:1); wedding keeps black on green. */
   --event-birthday: #e11d48;
-  --event-anniversary: #d97706;
+  --event-anniversary: #b45309;
   --event-wedding: #059669;
   --event-holiday: #dc2626;
   --event-meeting: #7c3aed;
@@ -489,6 +492,10 @@ h1, h2, h3, h4, h5, h6 {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
+[data-bs-theme="dark"] .card-hover:hover {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+}
+
 /* ── Person Detail Hero ── */
 
 .person-hero {
@@ -534,8 +541,12 @@ h1, h2, h3, h4, h5, h6 {
 
 .person-hero-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
   gap: 0.5rem;
   flex-shrink: 0;
+  max-width: 100%;
 }
 
 @media (max-width: 576px) {
@@ -653,6 +664,10 @@ h1, h2, h3, h4, h5, h6 {
   transform: translateY(-3px);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
   border-color: var(--bs-primary);
+}
+
+[data-bs-theme="dark"] .person-card:hover {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
 }
 
 .person-card:focus-visible {

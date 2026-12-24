@@ -85,6 +85,8 @@ func (h *Handler) calendarEvents(w http.ResponseWriter, r *http.Request) {
 		Notes          string   `json:"notes"`
 		Type           string   `json:"type"`
 		MilestoneLabel string   `json:"milestoneLabel,omitempty"`
+		OwnerName      string   `json:"ownerName,omitempty"`
+		OwnerURL       string   `json:"ownerUrl,omitempty"`
 	}
 
 	result := make([]calendarEvent, 0, len(occurrences))
@@ -113,6 +115,8 @@ func (h *Handler) calendarEvents(w http.ResponseWriter, r *http.Request) {
 			Notes:          e.Notes,
 			Type:           e.Type,
 			MilestoneLabel: msLabel,
+			OwnerName:      name,
+			OwnerURL:       eventOwnerURL(e),
 		})
 	}
 

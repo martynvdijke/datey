@@ -88,6 +88,15 @@ func TestImportICS_PreviewShowsParsedEvents(t *testing.T) {
 	if rr.Header().Get("HX-Trigger") == "" {
 		t.Error("missing HX-Trigger toast header")
 	}
+	for _, want := range []string{
+		`action="/calendar/import/confirm"`,
+		`method="POST"`,
+		`name="csrf_token"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("confirm form missing %q", want)
+		}
+	}
 	_ = now
 }
 

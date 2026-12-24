@@ -220,3 +220,78 @@ func TestAuthMiddleware_NoCookie(t *testing.T) {
 		t.Errorf("expected Location: /login, got %s", loc)
 	}
 }
+
+func TestAuthMiddleware_HTMXNoCookieUsesHXRedirect(t *testing.T) {
+	h := newTestWebHandler(t)
+	middleware := h.Auth(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+
+	req := httptest.NewRequest("GET", "/", nil)
+	req.Header.Set("HX-Request", "true")
+	w := httptest.NewRecorder()
+	middleware.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Errorf("expected 200 for HTMX auth redirect, got %d", w.Code)
+	}
+	if got := w.Header().Get("HX-Redirect"); got != "/login" {
+		t.Errorf("HX-Redirect = %q, want /login", got)
+	}
+	if loc := w.Header().Get("Location"); loc != "" {
+		t.Errorf("HTMX request must not get a Location redirect, got %q", loc)
+	}
+	if w.Body.Len() != 0 {
+		t.Errorf("HTMX redirect response should be empty, got %q", w.Body.String())
+	}
+}
+
+func TestAuthMiddleware_InvalidCookieStillClearedForHTMX(t *testing.T) {
+	h := newTestWebHandler(t)
+	middleware := h.Auth(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+
+	req := httptest.NewRequest("GET", "/", nil)
+	req.Header.Set("HX-Request", "true")
+	req.AddCookie(&http.Cookie{Name: "session", Value: "not-a-real-session"})
+	w := httptest.NewRecorder()
+	middleware.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Errorf("expected 200 for HTMX invalid-session redirect, got %d", w.Code)
+	}
+	if got := w.Header().Get("HX-Redirect"); got != "/login" {
+		t.Errorf("HX-Redirect = %q, want /login", got)
+	}
+	setCookie := w.Header().Get("Set-Cookie")
+	if !strings.Contains(setCookie, "session=;") || !strings.Contains(setCookie, "Max-Age=0") {
+		t.Errorf("expected cleared session cookie, got %q", setCookie)
+	}
+}
+
+func TestAuthMiddleware_InvalidCookieNormalClearsAndRedirects(t *testing.T) {
+	h := newTestWebHandler(t)
+	middleware := h.Auth(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+
+	req := httptest.NewRequest("GET", "/", nil)
+	req.AddCookie(&http.Cookie{Name: "session", Value: "not-a-real-session"})
+	w := httptest.NewRecorder()
+	middleware.ServeHTTP(w, req)
+
+	if w.Code != http.StatusSeeOther {
+		t.Fatalf("expected 303, got %d", w.Code)
+	}
+	if got := w.Header().Get("Location"); got != "/login" {
+		t.Errorf("Location = %q, want /login", got)
+	}
+	if got := w.Header().Get("HX-Redirect"); got != "" {
+		t.Errorf("normal request must not get HX-Redirect, got %q", got)
+	}
+	setCookie := w.Header().Get("Set-Cookie")
+	if !strings.Contains(setCookie, "session=;") || !strings.Contains(setCookie, "Max-Age=0") {
+		t.Errorf("expected cleared session cookie, got %q", setCookie)
+	}
+}

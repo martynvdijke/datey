@@ -64,7 +64,7 @@
       <a class="nav-link{{if eq .SettingsTab "portable"}} active{{end}}" href="/settings/portable/import">Portable import</a>
     </li>
     <li class="nav-item">
-      <a class="nav-link" href="/settings/api-tokens">API Tokens</a>
+      <a class="nav-link{{if eq .SettingsTab "api-tokens"}} active{{end}}" href="/settings/api-tokens">API Tokens</a>
     </li>
   </ul>
   {{end}}
@@ -90,8 +90,9 @@
       var stored = localStorage.getItem('datey-theme');
       var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
       var theme = stored || (prefersDark ? 'dark' : 'light');
-      // Server-forced eink overrides everything
-      {{if .EinkForced}}theme = 'eink';{{end}}
+      // Server-forced eink overrides everything; otherwise apply the user's
+      // stored e-ink preference on a fresh browser without a local choice.
+      {{if .EinkForced}}theme = 'eink';{{else if .EinkMode}}if (!stored) { theme = 'eink'; }{{end}}
       document.documentElement.setAttribute('data-bs-theme', theme);
       // Enable eink stylesheet if needed
       if (theme === 'eink') {
@@ -149,7 +150,7 @@
                 <span class="d-none d-xl-inline">{{T "nav.settings"}}</span>
               </a>
               <ul class="dropdown-menu dropdown-menu-end">
-                <li><a class="dropdown-item" href="/settings">{{T "nav.settings"}}</a></li>
+                <li><a class="dropdown-item" href="{{if .IsAdmin}}/settings{{else}}/settings/notifications{{end}}">{{T "nav.settings"}}</a></li>
                 <li><a class="dropdown-item{{if eq .ActiveNav `notifications`}} active{{end}}" href="/settings/notifications">Notifications</a></li>
                 <li><a class="dropdown-item" href="/settings/portable/import">Import data</a></li>
                 {{if .IsAdmin}}
@@ -165,7 +166,7 @@
 
             <li class="nav-item">
               <label for="theme-select" class="visually-hidden">Theme</label>
-              <select class="form-select form-select-sm theme-select" id="theme-select" aria-label="Theme">
+              <select class="form-select form-select-sm theme-select" id="theme-select" aria-label="Theme"{{if .EinkForced}} disabled{{end}}>
                 <option value="light">Light</option>
                 <option value="dark">Dark</option>
                 <option value="eink">E-Ink</option>
@@ -253,9 +254,11 @@
         // Set initial select value to current theme
         var initial = html.getAttribute('data-bs-theme') || 'light';
         themeSelect.value = initial;
+        {{if not .EinkForced}}
         themeSelect.addEventListener('change', function() {
           setTheme(themeSelect.value);
         });
+        {{end}}
       }
 
       // Keyboard support for collapsible log table rows (spec: accessibility).

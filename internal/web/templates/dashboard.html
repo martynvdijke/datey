@@ -18,7 +18,7 @@
               <div class="card-body">
                 <div class="d-flex align-items-center gap-2 mb-2">
                   <span class="person-avatar person-avatar-sm avatar-color-{{.AvatarColor}}">{{.PersonInitial}}</span>
-                  <h5 class="card-title mb-0">{{.Name}}</h5>
+                  <h5 class="card-title mb-0">{{if .OwnerURL}}<a href="{{.OwnerURL}}" class="text-reset text-decoration-none">{{.Name}}</a>{{else}}{{.Name}}{{end}}</h5>
                   <span class="badge event-type-badge event-{{.Type}} ms-auto">{{.Type}}</span>
                 </div>
                   <p class="event-date mb-2">
@@ -33,6 +33,9 @@
                     <span class="celebration-icon" aria-label="Coming soon!" title="Coming soon!">&#10024;</span>
                   {{end}}
                 </p>
+                {{if .EventID}}
+                <p class="mb-0 mt-2 small"><a href="/events/{{.EventID}}/edit">{{T "person_detail.edit"}}</a></p>
+                {{end}}
               </div>
             </div>
           </div>
@@ -47,6 +50,12 @@
 <div class="dashboard-greeting mb-4">
   <h1 class="greeting-heading">{{.Greeting}}, <span class="greeting-user">{{.User.Username}}</span></h1>
   <p class="greeting-date">{{.CurrentDate}}</p>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <a href="/people/new" class="btn btn-primary btn-sm">{{T "people.add_person"}}</a>
+  <a href="/people" class="btn btn-outline-primary btn-sm">{{T "calendar.add_event"}}</a>
+  <a href="/search" class="btn btn-outline-secondary btn-sm">{{T "search.title"}}</a>
 </div>
 
 <!-- Quick-Glance Stats -->

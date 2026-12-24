@@ -60,8 +60,8 @@ func TestForgotPasswordPage(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Errorf("expected 200, got %d", w.Code)
 	}
-	if !strings.Contains(w.Body.String(), "Reset your password") {
-		t.Errorf("expected reset form, got: %s", w.Body.String()[:300])
+	if !strings.Contains(w.Body.String(), "Request a password reset") {
+		t.Errorf("expected reset request form, got: %s", w.Body.String()[:300])
 	}
 }
 

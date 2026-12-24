@@ -1024,6 +1024,10 @@ func (h *Handler) deletePerson(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.auditRecord(r, "person.delete", strconv.Itoa(id))
+	if isHTMX(r) {
+		htmxRedirect(w, "/people?success=Person+deleted")
+		return
+	}
 	http.Redirect(w, r, "/people?success=Person+deleted", http.StatusSeeOther)
 }
 

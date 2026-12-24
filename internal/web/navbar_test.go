@@ -62,12 +62,17 @@ func TestNavbar_RendersForAuthenticatedUser(t *testing.T) {
 		}
 	}
 
-	// Non-admin users must not see admin-only links (Groups/Users).
-	adminOnly := []string{"href=\"/groups\"", "href=\"/users\""}
+	// Non-admin users must not see admin-only links (Groups/Users), and the
+	// Settings item must point to their personal settings page rather than the
+	// admin-only /settings page.
+	adminOnly := []string{"href=\"/groups\"", "href=\"/users\"", "href=\"/settings\""}
 	for _, s := range adminOnly {
 		if strings.Contains(body, s) {
 			t.Errorf("non-admin navbar should not contain %q", s)
 		}
+	}
+	if !strings.Contains(body, `href="/settings/notifications"`) {
+		t.Error("non-admin Settings link should target /settings/notifications")
 	}
 }
 
@@ -87,7 +92,7 @@ func TestNavbar_RendersAdminLinksForAdmin(t *testing.T) {
 	}
 	body := w.Body.String()
 
-	adminLinks := []string{"Groups", "Users"}
+	adminLinks := []string{"Groups", "Users", `href="/settings"`}
 	for _, s := range adminLinks {
 		if !strings.Contains(body, s) {
 			t.Errorf("admin navbar missing %q", s)

@@ -56,8 +56,9 @@ func (h *Handler) renderApiTokensPage(w http.ResponseWriter, r *http.Request, ne
 	}
 
 	data := map[string]any{
-		"Title":  "Datey - API Tokens",
-		"Tokens": views,
+		"Title":       "Datey - API Tokens",
+		"SettingsTab": "api-tokens",
+		"Tokens":      views,
 	}
 	if errMsg != "" {
 		data["Error"] = errMsg

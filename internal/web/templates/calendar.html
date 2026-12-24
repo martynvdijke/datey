@@ -12,8 +12,11 @@
 {{end}}
 
 {{define "content"}}
-<h1 class="mb-4">Calendar</h1>
-<div class="calendar-legend mb-3" aria-label="Event types">
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <h1 class="mb-0">{{T "calendar.title"}}</h1>
+  <a href="/people" class="btn btn-primary btn-sm">{{T "calendar.add_event"}}</a>
+</div>
+<div class="calendar-legend mb-3" aria-label="{{T "calendar.title"}}">
   <span class="badge event-type-badge event-birthday">{{T "event_type.birthday"}}</span>
   <span class="badge event-type-badge event-anniversary">{{T "event_type.anniversary"}}</span>
   <span class="badge event-type-badge event-wedding">{{T "event_type.wedding"}}</span>
@@ -23,18 +26,18 @@
 <div id="calendar-container">
   <div id="calendar-loading" class="calendar-loading">
     <div class="spinner-border text-secondary" role="status">
-      <span class="visually-hidden">Loading calendar...</span>
+      <span class="visually-hidden">{{T "calendar.loading"}}</span>
     </div>
-    <p class="mt-2">Loading calendar...</p>
+    <p class="mt-2">{{T "calendar.loading"}}</p>
   </div>
   <div id="calendar-error" class="calendar-error">
-    <p>Failed to load calendar events. Please try again later.</p>
+    <p>{{T "calendar.load_error"}}</p>
   </div>
   <div id="calendar" style="display:none;"></div>
 </div>
 
 <noscript>
-  <h2 class="mb-3">Upcoming Events</h2>
+  <h2 class="mb-3">{{T "calendar.upcoming_events"}}</h2>
   {{if .UpcomingEvents}}
     <ul class="list-group">
       {{range .UpcomingEvents}}
@@ -45,44 +48,45 @@
       {{end}}
     </ul>
   {{else}}
-    {{template "emptyState" (dict "Message" "No upcoming events in the next 30 days.")}}
+    {{template "emptyState" (dict "Message" (T "calendar.no_upcoming"))}}
   {{end}}
 </noscript>
 
 <!-- Import calendar (.ics) -->
 <div class="card mb-4">
   <div class="card-header d-flex justify-content-between align-items-center">
-    <h2 class="h6 mb-0">Import calendar (.ics)</h2>
-    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#ics-import-form" aria-expanded="false" aria-controls="ics-import-form">Toggle</button>
+    <h2 class="h6 mb-0">{{T "calendar.import_title"}}</h2>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#ics-import-form" aria-expanded="false" aria-controls="ics-import-form">{{T "calendar.import_toggle"}}</button>
   </div>
   <div id="ics-import-form" class="collapse">
     <div class="card-body">
-      <form hx-post="/calendar/import" hx-target="#ics-import-preview" enctype="multipart/form-data" class="row g-3 align-items-end">
+      <form action="/calendar/import" method="POST" hx-post="/calendar/import" hx-target="#ics-import-preview" hx-swap="outerHTML" enctype="multipart/form-data" class="row g-3 align-items-end">
+        {{template "csrfField" .}}
         <div class="col-md-4">
-          <label for="ics_file" class="form-label">Calendar file</label>
+          <label for="ics_file" class="form-label">{{T "calendar.import_file_label"}}</label>
           <input class="form-control" type="file" name="ics_file" id="ics_file" accept=".ics,text/calendar">
-          <div class="form-text">All-day and timed events are imported; yearly-recurring events become annual Datey events.</div>
+          <div class="form-text">{{T "calendar.import_help"}}</div>
         </div>
         <div class="col-md-3">
-          <label for="ics_person" class="form-label">Target person</label>
+          <label for="ics_person" class="form-label">{{T "calendar.import_target"}}</label>
           <select class="form-select" name="person_id" id="ics_person" required>
             {{range .People}}<option value="{{.ID}}">{{.Name}}</option>{{end}}
           </select>
         </div>
         <div class="col-md-3">
-          <label for="ics_type" class="form-label">Event type</label>
+          <label for="ics_type" class="form-label">{{T "calendar.import_type"}}</label>
           <select class="form-select" name="type" id="ics_type">
-            <option value="custom" selected>custom</option>
-            <option value="birthday">birthday</option>
-            <option value="anniversary">anniversary</option>
-            <option value="wedding">wedding</option>
-            <option value="memorial">memorial</option>
-            <option value="holiday">holiday</option>
-            <option value="meeting">meeting</option>
+            <option value="custom" selected>{{T "event_type.custom"}}</option>
+            <option value="birthday">{{T "event_type.birthday"}}</option>
+            <option value="anniversary">{{T "event_type.anniversary"}}</option>
+            <option value="wedding">{{T "event_type.wedding"}}</option>
+            <option value="memorial">{{T "event_type.memorial"}}</option>
+            <option value="holiday">{{T "event_type.holiday"}}</option>
+            <option value="meeting">{{T "event_type.meeting"}}</option>
           </select>
         </div>
         <div class="col-md-2">
-          <button type="submit" class="btn btn-primary w-100">Preview</button>
+          <button type="submit" class="btn btn-primary w-100">{{T "calendar.import_preview"}}</button>
         </div>
       </form>
     </div>
@@ -95,18 +99,18 @@
   <div class="modal-dialog">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title" id="eventModalLabel">Event Details</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <h5 class="modal-title" id="eventModalLabel">{{T "calendar.modal_title"}}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{T "calendar.modal_close"}}"></button>
       </div>
       <div class="modal-body">
-        <p><strong>Contact:</strong> <span id="event-contact"></span></p>
-        <p><strong>Date:</strong> <span id="event-date"></span></p>
-        <p><strong>Type:</strong> <span id="event-type"></span></p>
-        <p><strong>Description:</strong> <span id="event-description"></span></p>
-        <p><strong>Notes:</strong> <span id="event-notes"></span></p>
+        <p><strong>{{T "calendar.modal_contact"}}:</strong> <span id="event-contact"></span></p>
+        <p><strong>{{T "calendar.modal_date"}}:</strong> <span id="event-date"></span></p>
+        <p><strong>{{T "calendar.modal_type"}}:</strong> <span id="event-type"></span></p>
+        <p><strong>{{T "calendar.modal_description"}}:</strong> <span id="event-description"></span></p>
+        <p><strong>{{T "calendar.modal_notes"}}:</strong> <span id="event-notes"></span></p>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{T "calendar.modal_close"}}</button>
       </div>
     </div>
   </div>
@@ -117,6 +121,16 @@
     var calendarEl = document.getElementById('calendar');
     var loadingEl = document.getElementById('calendar-loading');
     var errorEl = document.getElementById('calendar-error');
+    var pageLang = document.documentElement.lang || 'en';
+    var typeLabels = {
+      birthday: "{{T "event_type.birthday"}}",
+      anniversary: "{{T "event_type.anniversary"}}",
+      wedding: "{{T "event_type.wedding"}}",
+      memorial: "{{T "event_type.memorial"}}",
+      custom: "{{T "event_type.custom"}}",
+      holiday: "{{T "event_type.holiday"}}",
+      meeting: "{{T "event_type.meeting"}}"
+    };
 
     var calendar = new FullCalendar.Calendar(calendarEl, {
       initialView: 'dayGridMonth',
@@ -148,17 +162,26 @@
         var props = info.event.extendedProps;
         var title = info.event.title;
         if (props.milestoneLabel) title += ' — ' + props.milestoneLabel;
-        document.getElementById('event-contact').textContent = title;
-        document.getElementById('event-date').textContent = info.event.start.toLocaleDateString('en-US', {
+        var contactEl = document.getElementById('event-contact');
+        contactEl.textContent = '';
+        if (props.ownerUrl) {
+          var contactLink = document.createElement('a');
+          contactLink.href = props.ownerUrl;
+          contactLink.textContent = props.ownerName || title;
+          contactEl.appendChild(contactLink);
+        } else {
+          contactEl.textContent = title;
+        }
+        document.getElementById('event-date').textContent = info.event.start.toLocaleDateString(pageLang, {
           weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
         });
         var typeEl = document.getElementById('event-type');
-        var type = props.type || 'N/A';
+        var type = typeLabels[props.type] || props.type || "{{T "calendar.modal_not_available"}}";
         if (props.milestoneLabel) type += ' (' + props.milestoneLabel + ')';
         typeEl.textContent = type;
         typeEl.className = 'event-type-badge event-' + props.type;
-        document.getElementById('event-description').textContent = props.description || 'No description';
-        document.getElementById('event-notes').textContent = props.notes || 'No notes';
+        document.getElementById('event-description').textContent = props.description || "{{T "calendar.modal_no_description"}}";
+        document.getElementById('event-notes').textContent = props.notes || "{{T "calendar.modal_no_notes"}}";
         var modal = new bootstrap.Modal(document.getElementById('eventModal'));
         modal.show();
       },
@@ -172,7 +195,7 @@
           errorEl.style.display = 'none';
         }
       },
-      noEventsText: 'No events in this date range',
+      noEventsText: "{{T "calendar.no_events_range"}}",
       height: 'auto'
     });
     calendar.render();
@@ -183,38 +206,39 @@
 {{define "icsImportPreview"}}
 <div class="card-body border-top" id="ics-import-preview">
   {{if .Items}}
-  <h6 class="card-title">{{.Ready}} event(s) ready{{if .Dupe}}, {{.Dupe}} duplicate(s) flagged{{end}}</h6>
+  <h6 class="card-title">{{.Ready}} {{T "calendar.import_ready"}}{{if .Dupe}}, {{.Dupe}} {{T "calendar.import_duplicates_flagged"}}{{end}}</h6>
   <div class="table-responsive">
     <table class="table table-sm align-middle">
       <thead>
         <tr>
-          <th>Summary</th>
-          <th>Date</th>
-          <th>Type</th>
-          <th>Person</th>
-          <th>Status</th>
+          <th>{{T "calendar.import_col_summary"}}</th>
+          <th>{{T "calendar.import_col_date"}}</th>
+          <th>{{T "calendar.import_col_type"}}</th>
+          <th>{{T "calendar.import_col_person"}}</th>
+          <th>{{T "calendar.import_col_status"}}</th>
         </tr>
       </thead>
       <tbody>
         {{range .Items}}
         <tr{{if .IsDuplicate}} class="table-warning"{{end}}>
-          <td>{{if .Summary}}{{.Summary}}{{else}}Untitled event{{end}}</td>
+          <td>{{if .Summary}}{{.Summary}}{{else}}{{T "calendar.import_untitled"}}{{end}}</td>
           <td>{{.Date}}</td>
           <td>{{.Type}}</td>
           <td>{{.PersonName}}</td>
-          <td>{{if .IsDuplicate}}<span class="badge text-bg-warning">duplicate</span>{{else}}<span class="badge text-bg-success">new</span>{{end}}</td>
+          <td>{{if .IsDuplicate}}<span class="badge text-bg-warning">{{T "calendar.import_status_duplicate"}}</span>{{else}}<span class="badge text-bg-success">{{T "calendar.import_status_new"}}</span>{{end}}</td>
         </tr>
         {{end}}
       </tbody>
     </table>
   </div>
-  <form hx-post="/calendar/import/confirm" hx-target="#ics-import-preview" hx-swap="innerHTML">
+  <form action="/calendar/import/confirm" method="POST" hx-post="/calendar/import/confirm" hx-target="#ics-import-preview" hx-swap="outerHTML">
+    {{template "csrfField" .}}
     <input type="hidden" name="payload" value="{{jsonEncode .Items}}">
-    <div class="form-text mb-2">Duplicates are skipped by default. No data has been written yet.</div>
-    <button type="submit" class="btn btn-success"{{if eq .Ready 0}} disabled{{end}}>Import {{.Ready}} event(s)</button>
+    <div class="form-text mb-2">{{T "calendar.import_confirm_hint"}}</div>
+    <button type="submit" class="btn btn-success"{{if eq .Ready 0}} disabled{{end}}>{{T "calendar.import_confirm_button"}} ({{.Ready}})</button>
   </form>
   {{else}}
-  <div class="text-muted">No events to import. Upload a file and choose a target person to preview.</div>
+  <div class="text-muted">{{T "calendar.import_no_items"}}</div>
   {{end}}
 </div>
 {{end}}
@@ -222,7 +246,7 @@
 {{define "icsImportResults"}}
 <div id="ics-import-preview">
   <div class="alert {{if .Imported}}alert-success{{else}}alert-warning{{end}} mb-0">
-    Imported <strong>{{.Imported}}</strong> event(s), skipped <strong>{{.Skipped}}</strong>.
+    {{T "calendar.import_results_imported"}} <strong>{{.Imported}}</strong> {{T "calendar.import_results_events"}}, {{T "calendar.import_results_skipped"}} <strong>{{.Skipped}}</strong>.
   </div>
 </div>
 {{end}}

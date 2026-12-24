@@ -95,6 +95,12 @@ func (h *Handler) deleteGroup(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.auditRecord(r, "group.delete", strconv.Itoa(id))
+	if isHTMX(r) {
+		toastHeader(w, "Group deleted", "success")
+		w.Header().Set("HX-Refresh", "true")
+		w.WriteHeader(http.StatusOK)
+		return
+	}
 	http.Redirect(w, r, "/groups?success=Group+deleted", http.StatusSeeOther)
 }
 
@@ -289,6 +295,12 @@ func (h *Handler) removeGroupMember(w http.ResponseWriter, r *http.Request) {
 		h.renderError(w, r, http.StatusInternalServerError)
 		return
 	}
+	if isHTMX(r) {
+		toastHeader(w, "Member removed", "success")
+		w.Header().Set("HX-Refresh", "true")
+		w.WriteHeader(http.StatusOK)
+		return
+	}
 	http.Redirect(w, r, fmt.Sprintf("/groups/%d?success=Member+removed", id), http.StatusSeeOther)
 }
 
@@ -421,7 +433,19 @@ func (h *Handler) deleteGroupNote(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := h.groupNotes.Delete(r.Context(), noteID); err != nil {
 		slog.Error("delete group note", "error", err)
+		if isHTMX(r) {
+			toastHeader(w, "Failed to delete note", "error")
+			w.Header().Set("HX-Refresh", "true")
+			w.WriteHeader(http.StatusOK)
+			return
+		}
 		http.Redirect(w, r, fmt.Sprintf("/groups/%d?error=Failed+to+delete+note", id), http.StatusSeeOther)
+		return
+	}
+	if isHTMX(r) {
+		toastHeader(w, "Note deleted", "success")
+		w.Header().Set("HX-Refresh", "true")
+		w.WriteHeader(http.StatusOK)
 		return
 	}
 	http.Redirect(w, r, fmt.Sprintf("/groups/%d?success=Note+deleted", id), http.StatusSeeOther)

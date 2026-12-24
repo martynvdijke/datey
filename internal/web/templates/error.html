@@ -7,6 +7,8 @@
         <h4 class="card-title mb-3">{{.StatusText}}</h4>
         {{if eq .StatusCode 404}}
           <p class="card-text text-muted">The page you were looking for doesn't exist.</p>
+        {{else if eq .StatusCode 403}}
+          <p class="card-text text-muted">You don't have permission to view this page.</p>
         {{else if eq .StatusCode 500}}
           <p class="card-text text-muted">Something went wrong on our end. Please try again later.</p>
         {{else}}

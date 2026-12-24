@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/datey/datey/internal/i18n"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -178,6 +179,12 @@ func TestCalendarEvents_PersonLinkedTitle(t *testing.T) {
 	if events[0]["description"] != "Born in London" {
 		t.Errorf("unexpected description: %v", events[0]["description"])
 	}
+	if events[0]["ownerName"] != "Ada Lovelace" {
+		t.Errorf("expected ownerName Ada Lovelace, got %v", events[0]["ownerName"])
+	}
+	if events[0]["ownerUrl"] != "/people/"+itoa(person.ID) {
+		t.Errorf("expected ownerUrl /people/%d, got %v", person.ID, events[0]["ownerUrl"])
+	}
 	if events[0]["notes"] != "Share a toast" {
 		t.Errorf("unexpected notes: %v", events[0]["notes"])
 	}
@@ -185,6 +192,35 @@ func TestCalendarEvents_PersonLinkedTitle(t *testing.T) {
 	className, ok := events[0]["className"].([]any)
 	if !ok || len(className) != 1 || className[0] != "event-birthday" {
 		t.Errorf("expected className [event-birthday], got %v", events[0]["className"])
+	}
+}
+
+func TestCalendarPage_AddEventCTAAndCSRFForms(t *testing.T) {
+	h := newTestWebHandler(t)
+	router := setupCalendarRouter(h)
+
+	req := httptest.NewRequest("GET", "/calendar", nil)
+	ctx := withUserContext(req.Context())
+	ctx = i18n.WithLocale(ctx, "de")
+	req = req.WithContext(ctx)
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", w.Code)
+	}
+	body := w.Body.String()
+	for _, want := range []string{
+		"Kalender",
+		"Ereignis hinzufügen",
+		`action="/calendar/import"`,
+		`method="POST"`,
+		`name="csrf_token"`,
+		"Ereignisdetails",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("calendar page missing %q", want)
+		}
 	}
 }
 

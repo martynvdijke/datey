@@ -119,7 +119,7 @@
               <a href="/people/{{.OtherID}}">{{.OtherName}}</a>
               <span class="badge bg-secondary text-capitalize">{{.Label}}</span>
               {{if .HasUpcoming}}<span class="small text-muted">{{.NextDate}} (in {{.DaysUntil}} days)</span>{{end}}
-              <form action="/people/{{$.Person.ID}}/relationships/{{.ID}}/delete" method="POST" class="ms-auto d-inline">
+              <form action="/people/{{$.Person.ID}}/relationships/{{.ID}}/delete" method="POST" class="ms-auto d-inline" onsubmit="return confirm('Remove this relationship?')">
                 {{template "csrfField" $}}
                 <button type="submit" class="btn btn-outline-danger btn-sm py-0">Remove</button>
               </form>
@@ -255,12 +255,12 @@
                   <button type="submit" class="btn btn-outline-success btn-sm">Mark given</button>
                 </form>
               {{end}}
-              <form action="/people/{{$.Person.ID}}/gift-ideas/{{.ID}}/status" method="POST" class="d-inline">
+              <form action="/people/{{$.Person.ID}}/gift-ideas/{{.ID}}/status" method="POST" class="d-inline" onsubmit="return confirm('Archive this gift idea?')">
                 {{template "csrfField" $}}
                 <input type="hidden" name="status" value="archived">
                 <button type="submit" class="btn btn-outline-secondary btn-sm">Archive</button>
               </form>
-              <form action="/people/{{$.Person.ID}}/gift-ideas/{{.ID}}/delete" method="POST" class="d-inline">
+              <form action="/people/{{$.Person.ID}}/gift-ideas/{{.ID}}/delete" method="POST" class="d-inline" onsubmit="return confirm('Delete this gift idea?')">
                 {{template "csrfField" $}}
                 <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
               </form>

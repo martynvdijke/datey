@@ -97,6 +97,18 @@ func TestServiceWorkerContent(t *testing.T) {
 	if !strings.Contains(body, "offline.html") {
 		t.Errorf("sw.js missing offline fallback")
 	}
+	for _, asset := range []string{
+		"/static/bootstrap.min.css",
+		"/static/style.css",
+		"/static/eink.css",
+		"/static/htmx.min.js",
+		"/static/bootstrap.bundle.min.js",
+		"/static/realtime.js",
+	} {
+		if !strings.Contains(body, asset) {
+			t.Errorf("sw.js precache missing %s", asset)
+		}
+	}
 	// ensure old caches are purged logic present
 	if !strings.Contains(body, "caches.delete") {
 		t.Errorf("sw.js missing cache busting")

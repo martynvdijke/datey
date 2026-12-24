@@ -8,8 +8,12 @@ const CACHE_NAME = 'datey-pwa-v' + CACHE_VERSION;
 const OFFLINE_URL = '/static/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_URL,
+  '/static/bootstrap.min.css',
   '/static/style.css',
   '/static/eink.css',
+  '/static/htmx.min.js',
+  '/static/bootstrap.bundle.min.js',
+  '/static/realtime.js',
   '/static/manifest.json',
   '/static/icon-192.png',
   '/static/icon-512.png',

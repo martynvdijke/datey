@@ -5,7 +5,7 @@
 <ul>
 {{range .Rules}}<li>
   {{.Name}} ({{.PatternType}}) &mdash; {{.Date.Format "2006-01-02"}}
-  <form action="/recurring-rules/{{.ID}}/delete" method="POST" style="display:inline">
+  <form action="/recurring-rules/{{.ID}}/delete" method="POST" style="display:inline" onsubmit="return confirm('Delete this recurring rule?')">
     {{template "csrfField" $}}
     <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
   </form>

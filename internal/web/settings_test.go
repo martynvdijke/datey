@@ -243,6 +243,62 @@ func TestEinkToggle_EnabledParamIsIdempotent(t *testing.T) {
 	}
 }
 
+// TestBaseTemplate_StoredEinkModeAppliesOnFreshBrowser verifies that a user's
+// persisted E-Ink preference (not only the server force flag) is applied when
+// localStorage has no theme yet.
+func TestBaseTemplate_StoredEinkModeAppliesOnFreshBrowser(t *testing.T) {
+	h := newTestWebHandler(t)
+	u := seedEinkTestUser(t, h, "stored-eink", user.RoleUser)
+	if err := h.users.SetEinkMode(context.Background(), u.ID, true); err != nil {
+		t.Fatalf("set eink mode: %v", err)
+	}
+	router := setupNavbarRouter(h)
+
+	req := httptest.NewRequest("GET", "/", nil)
+	req = req.WithContext(withEinkUserContext(req.Context(), u))
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", w.Code)
+	}
+	body := w.Body.String()
+	if !strings.Contains(body, "if (!stored) { theme = 'eink'; }") {
+		t.Error("stored E-Ink preference did not apply for a fresh browser")
+	}
+	if strings.Contains(body, `id="theme-select" aria-label="Theme" disabled`) {
+		t.Error("theme selector must stay enabled when E-Ink is not forced")
+	}
+}
+
+// TestBaseTemplate_ForcedEinkDisablesThemeSelector verifies that forced E-Ink
+// still wins and the selector cannot be changed.
+func TestBaseTemplate_ForcedEinkDisablesThemeSelector(t *testing.T) {
+	h := newTestWebHandler(t)
+	h.cfg.EinkMode = true
+	u := seedEinkTestUser(t, h, "forced-eink", user.RoleUser)
+	router := setupNavbarRouter(h)
+
+	req := httptest.NewRequest("GET", "/", nil)
+	req = req.WithContext(withEinkUserContext(req.Context(), u))
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", w.Code)
+	}
+	body := w.Body.String()
+	if !strings.Contains(body, "theme = 'eink';") {
+		t.Error("forced E-Ink was not applied")
+	}
+	if !strings.Contains(body, `id="theme-select" aria-label="Theme" disabled`) {
+		t.Error("theme selector must be disabled when E-Ink is forced")
+	}
+	if strings.Contains(body, "themeSelect.addEventListener('change'") {
+		t.Error("disabled forced theme selector should not bind a change handler")
+	}
+}
+
 // TestEinkCSS_HasNavbarTogglerOverride ensures the mobile navbar toggler stays
 // visible in e-ink mode. The custom toggler uses the page text color by default;
 // eink.css must force black bars/border on the white e-ink navbar.

@@ -4,7 +4,7 @@
 
 <p class="text-muted">
   {{T "settings.notifications.intro"}}
-  <a href="/settings">{{T "settings.notifications.back_to_settings"}}</a>
+  {{if .IsAdmin}}<a href="/settings">{{T "settings.notifications.back_to_settings"}}</a>{{else}}<a href="/">{{T "nav.dashboard"}}</a>{{end}}
 </p>
 
 <form method="post" action="/settings/notifications">

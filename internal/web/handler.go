@@ -460,7 +460,9 @@ func (h *Handler) dashboard(w http.ResponseWriter, r *http.Request) {
 
 	// ── eventView with person context ──
 	type eventView struct {
+		EventID        int
 		Name           string // person name
+		OwnerURL       string // person/group detail page for the event owner
 		Type           string
 		Date           string // absolute date (e.g. "Dec 25")
 		DaysRemaining  int
@@ -489,7 +491,9 @@ func (h *Handler) dashboard(w http.ResponseWriter, r *http.Request) {
 		// Relative label
 		var relativeLabel string
 		switch {
-		case days <= 0:
+		case days < 0:
+			relativeLabel = ""
+		case days == 0:
 			relativeLabel = "Today"
 		case days == 1:
 			relativeLabel = "Tomorrow"
@@ -498,7 +502,9 @@ func (h *Handler) dashboard(w http.ResponseWriter, r *http.Request) {
 		}
 
 		ev := eventView{
+			EventID:       e.ID,
 			Name:          personName,
+			OwnerURL:      eventOwnerURL(e),
 			Type:          e.Type,
 			Date:          shortDate(h.cfg.DateVariant, occ.Date),
 			DaysRemaining: days,
@@ -531,12 +537,17 @@ func (h *Handler) dashboard(w http.ResponseWriter, r *http.Request) {
 
 	for _, occ := range occurrences {
 		days := tzutil.DaysUntil(occ.Date, occurrenceLocation(occ.Event), now)
+		// The padded query window catches timezone edges; dates already in
+		// the past for the owner's zone do not belong in an upcoming view.
+		if days < 0 {
+			continue
+		}
 
 		ev := viewFor(occ)
 
 		// Group by time horizon
 		switch {
-		case days <= 1:
+		case days == 0:
 			todayEvents = append(todayEvents, ev)
 		case days <= 7:
 			thisWeekEvents = append(thisWeekEvents, ev)
@@ -550,9 +561,15 @@ func (h *Handler) dashboard(w http.ResponseWriter, r *http.Request) {
 	// Always show at least the next upcoming birthday: when no birthday falls
 	// inside the reminder window, pin the next birthday — however far out —
 	// to the "later" bucket so the homepage never hides it.
+	// With a birthday only just behind today in the UTC-padded query window,
+	// fall back to the next actual upcoming birthday instead of treating the
+	// past occurrence as covering the window.
 	hasBirthday := false
 	for _, occ := range occurrences {
-		if occ.Event.Type == "birthday" {
+		if occ.Event.Type != "birthday" {
+			continue
+		}
+		if tzutil.DaysUntil(occ.Date, occurrenceLocation(occ.Event), now) >= 0 {
 			hasBirthday = true
 			break
 		}
@@ -899,6 +916,35 @@ func (h *Handler) render(w http.ResponseWriter, r *http.Request, page string, da
 	if err := cloned.ExecuteTemplate(w, "base.html", merged); err != nil {
 		slog.Error("render template", "error", err)
 	}
+}
+
+// htmxRedirect asks HTMX to navigate the browser to location without swapping
+// the response body into the current target.
+func htmxRedirect(w http.ResponseWriter, location string) {
+	w.Header().Set("HX-Redirect", location)
+	w.WriteHeader(http.StatusOK)
+}
+
+// renderPartial renders one named template block for an HTMX response, using
+// the request locale for T just like render does for full pages.
+func (h *Handler) renderPartial(w http.ResponseWriter, r *http.Request, page, name string, data any) error {
+	tmpl, ok := h.templates[page]
+	if !ok {
+		return fmt.Errorf("template %q not found", page)
+	}
+	cloned, err := tmpl.Clone()
+	if err != nil {
+		return err
+	}
+	locale := i18n.LocaleFromContext(r.Context())
+	cloned.Funcs(template.FuncMap{
+		"T": func(key string) string { return i18n.T(locale, key) },
+	})
+	partial := cloned.Lookup(name)
+	if partial == nil {
+		return fmt.Errorf("partial %q not found in %s", name, page)
+	}
+	return partial.Execute(w, data)
 }
 
 // toastHeader sets the HX-Trigger response header to trigger a toast notification on the client.
