@@ -1,3 +1,10 @@
+# [1.67.0](https://github.com/martynvdijke/datey/compare/v1.66.0...v1.67.0) (2026-12-25)
+
+
+### Features
+
+* **mcp:** add opt-in write tools for address book management ([#128](https://github.com/martynvdijke/datey/issues/128)) ([fd3711c](https://github.com/martynvdijke/datey/commit/fd3711c1e98c7e12880ec7760e1b7f2876acef78))
+
 # [1.66.0](https://github.com/martynvdijke/datey/compare/v1.65.0...v1.66.0) (2026-12-24)
 
 
