@@ -150,7 +150,7 @@ func (h *Handler) MCP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result, rpcErr := h.mcpDispatch(r.Context(), req)
+	result, rpcErr := h.mcpDispatch(r, req)
 	if rpcErr != nil {
 		mcpWriteJSON(w, http.StatusOK, mcpRPCResponse{JSONRPC: "2.0", ID: req.ID, Error: rpcErr})
 		return
@@ -207,7 +207,7 @@ func mcpNegotiateProtocol(req mcpRPCRequest) string {
 	return mcpLatestProtocol
 }
 
-func (h *Handler) mcpDispatch(ctx context.Context, req mcpRPCRequest) (any, *mcpRPCError) {
+func (h *Handler) mcpDispatch(r *http.Request, req mcpRPCRequest) (any, *mcpRPCError) {
 	switch req.Method {
 	case "initialize":
 		version := mcpLatestProtocol
@@ -216,6 +216,10 @@ func (h *Handler) mcpDispatch(ctx context.Context, req mcpRPCRequest) (any, *mcp
 		}
 		if len(req.Params) > 0 && json.Unmarshal(req.Params, &params) == nil && mcpSupportedProtocol(params.ProtocolVersion) {
 			version = params.ProtocolVersion
+		}
+		instructions := "Read-only access to the Datey shared address book: upcoming events and occurrences, people and their birthdays, gift ideas, groups and recurring rules. Dates are reported as YYYY-MM-DD with a days_until offset relative to today. Use list_upcoming_events for what is coming up, list_events_in_range for a specific window, list_upcoming_birthdays for birthdays, search_people or get_person for people, list_gift_ideas for gift ideas, list_groups for groups and list_recurring_rules for recurring rules."
+		if mcpWritesEnabled() {
+			instructions += " Write tools are enabled for this server: they create, update and delete address-book records as the resolved user; group management tools require the admin role. Tool results report success or a clear validation/authorization error."
 		}
 		return map[string]any{
 			"protocolVersion": version,
@@ -226,7 +230,7 @@ func (h *Handler) mcpDispatch(ctx context.Context, req mcpRPCRequest) (any, *mcp
 				"name":    mcpServerName,
 				"version": mcpServerVersion,
 			},
-			"instructions": "Read-only access to the Datey shared address book: upcoming events and occurrences, people and their birthdays, gift ideas, groups and recurring rules. Dates are reported as YYYY-MM-DD with a days_until offset relative to today. Use list_upcoming_events for what is coming up, list_events_in_range for a specific window, list_upcoming_birthdays for birthdays, search_people or get_person for people, list_gift_ideas for gift ideas, list_groups for groups and list_recurring_rules for recurring rules.",
+			"instructions": instructions,
 		}, nil
 
 	case "ping":
@@ -244,9 +248,12 @@ func (h *Handler) mcpDispatch(ctx context.Context, req mcpRPCRequest) (any, *mcp
 			return nil, &mcpRPCError{Code: -32602, Message: "tools/call requires a tool name"}
 		}
 		if !mcpToolExists(params.Name) {
+			if mcpIsWriteTool(params.Name) && !mcpWritesEnabled() {
+				return mcpToolErrorResult(fmt.Sprintf("tool %s is disabled: write tools require MCP_WRITES=enabled", params.Name)), nil
+			}
 			return nil, &mcpRPCError{Code: -32602, Message: fmt.Sprintf("unknown tool: %s", params.Name)}
 		}
-		result, err := h.mcpCallTool(ctx, params.Name, params.Arguments)
+		result, err := h.mcpCallTool(r, params.Name, params.Arguments)
 		if err != nil {
 			return mcpToolErrorResult(err.Error()), nil
 		}
@@ -303,6 +310,14 @@ func mcpLimitSchema() map[string]any {
 }
 
 func mcpToolDefinitions() []map[string]any {
+	defs := mcpReadToolDefinitions()
+	if mcpWritesEnabled() {
+		defs = append(defs, mcpWriteToolDefinitions()...)
+	}
+	return defs
+}
+
+func mcpReadToolDefinitions() []map[string]any {
 	return []map[string]any{
 		{
 			"name":        "list_upcoming_events",
@@ -575,7 +590,8 @@ func mcpPersonSummary(p *ent.Person, today time.Time, openGifts int) map[string]
 	return out
 }
 
-func (h *Handler) mcpCallTool(ctx context.Context, name string, rawArgs json.RawMessage) (any, error) {
+func (h *Handler) mcpCallTool(r *http.Request, name string, rawArgs json.RawMessage) (any, error) {
+	ctx := r.Context()
 	user, err := h.mcpPrimaryUser(ctx)
 	if err != nil {
 		return nil, err
@@ -598,6 +614,12 @@ func (h *Handler) mcpCallTool(ctx context.Context, name string, rawArgs json.Raw
 	case "list_recurring_rules":
 		return h.mcpToolListRecurringRules(ctx, user, rawArgs)
 	default:
+		if mcpIsWriteTool(name) {
+			if !mcpWritesEnabled() {
+				return nil, fmt.Errorf("tool %s is disabled: write tools require MCP_WRITES=enabled", name)
+			}
+			return h.mcpCallWriteTool(r, user, name, rawArgs)
+		}
 		return nil, fmt.Errorf("unknown tool: %s", name)
 	}
 }

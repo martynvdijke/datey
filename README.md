@@ -404,10 +404,11 @@ Behavior:
 
 ## MCP Server
 
-Datey exposes a personal, read-only [Model Context Protocol](https://modelcontextprotocol.io/)
+Datey exposes a personal [Model Context Protocol](https://modelcontextprotocol.io/)
 server over Streamable HTTP at `POST /api/mcp`. It uses the shared address book
 and is independent of session and API-token auth: every request must carry the
-static bearer token from `MCP_TOKEN`.
+static bearer token from `MCP_TOKEN`. Read tools are always available; write
+tools are opt-in and only exposed when `MCP_WRITES` is enabled.
 
 ```bash
 curl -X POST https://datey.example.com/api/mcp \
@@ -423,6 +424,7 @@ Environment variables:
 |---|---|
 | `MCP_TOKEN` | Shared secret required as `Authorization: Bearer <token>` (constant-time compared). When unset or empty the endpoint is disabled and answers `401` with a JSON-RPC `-32001 unauthorized` error. |
 | `MCP_USER_ID` | Optional user ID the calls act as. Defaults to the oldest account. An unknown or non-numeric value fails the tool call; the acting user is reported in every tool result as `user`. |
+| `MCP_WRITES` | Opt-in switch for the mutating MCP tools. Truthy values are `1`, `true`, `yes` and `enabled` (case-insensitive); unset, empty or anything else keeps the server read-only: write tools are omitted from `tools/list` and `tools/call` returns a disabled-tool error. |
 
 Protocol notes:
 
@@ -447,6 +449,51 @@ Available tools:
 Every tool result carries both a pretty-printed JSON text block and
 `structuredContent`; tool-level failures (invalid arguments, unknown person)
 return `isError: true` with the message in the text block.
+
+### Write tools (`MCP_WRITES=enabled`)
+
+When `MCP_WRITES` is truthy the same endpoint advertises these tools. Every
+write call resolves the acting user exactly like the read tools (`MCP_USER_ID`
+or the oldest account), validates arguments strictly (unknown fields, wrong
+types, enums, ranges), and reuses the web/REST core functions so validation,
+409-style uniqueness conflicts, timestamps, cascades, audit rows and
+notifications behave the same. The MCP bearer token remains the only accepted
+credential; cookies, sessions and CSRF are never read.
+
+| Tool | Arguments | Description |
+|---|---|---|
+| `create_person` | `name` or `first_name`/`middle_name`/`last_name`, `notes`, `groups`, `tags`, `notify_birthdays` | Create a person; duplicate display name is a conflict; groups/tags are validated |
+| `update_person` | `id` (required) plus any create field | Partial update; groups and tags replace the existing set only when provided |
+| `delete_person` | `id` | Delete a person with the existing cascades and photo-file cleanup |
+| `create_event` | `person_id`, `type`, `date`, `description`, `notes`, `calendar_system`, `lunar_month`, `lunar_day`, `lunar_leap`, `frequency`, `interval`, `end_date`, `occurrence_count`, `reminder_days` | Create a person event using the shared lunar/frequency validator |
+| `update_event` | `id` plus any create field except `person_id` | Partial update; merged result is revalidated |
+| `delete_event` | `id` | Delete an event |
+| `add_person_tag` / `remove_person_tag` | `person_id`, `tag` | Add/remove a normalized tag on a person |
+| `add_relationship` | `person_id`, `to_id`, `type` (`partner`/`parent`/`sibling`/`custom`), `label` | Add a relationship with the existing self-link, parent-loop and duplicate guards |
+| `remove_relationship` | `id` (relationship ID) | Remove a relationship |
+| `create_person_note` | `person_id`, `note`, `note_date` | Add a dated note to a person |
+| `delete_person_note` | `person_id`, `note_id` | Delete a note that belongs to the person |
+| `create_gift_idea` | `person_id`, `title`, `notes`, `price_cents`, `url`, `status` | Create a gift idea with URL/price/status validation |
+| `update_gift_idea` | `id`, `title`, `notes`, `price_cents`, `clear_price`, `url`, `status` | Partial update; status lifecycle timestamps stay consistent |
+| `set_gift_idea_status` | `id`, `status` | Change status using the existing lifecycle transition logic |
+| `delete_gift_idea` | `id` | Delete a gift idea |
+| `create_recurring_rule` | `name`, `pattern_type`, `month`, `nth`, `weekday`, `day` | Create a rule-backed event using the web form validator |
+| `delete_recurring_rule` | `id` | Delete a legacy rule row or a rule-backed event; ordinary events are refused |
+| `create_group` *(admin)* | `name`, `description` | Create a uniquely named group |
+| `delete_group` *(admin)* | `id` | Delete a group |
+| `set_group_members` *(admin)* | `group_id`, `person_ids` | Replace a group's membership (empty array clears it) |
+| `add_group_member` / `remove_group_member` *(admin)* | `group_id`, `person_id` | Add/remove one member |
+| `create_share_link` | `kind` (`person`/`group`), `id`, `days` (1–90) | Mint an expiring signed share link; returns its URL |
+| `register_device` / `unregister_device` | `token`, optional `platform` | Register/unregister an Android FCM token for the acting user; the token is never echoed |
+| `set_eink_mode` | `enabled` | Set the acting user's e-ink mode |
+| `set_locale` | `locale` (empty clears) | Set the acting user's locale to a supported code |
+| `update_notification_settings` | `channels` (`channel`, `enabled`, `target`), `notification_scope_mode`, `notification_scope_group_ids` | Update the acting user's notification channels/scope; targets are validated and never echoed |
+
+Admin-only tools return a `forbidden` tool error unless the resolved user has
+the `admin` role. Deliberately excluded from MCP: API-token create/rotate/revoke,
+account deletion, admin/secret settings, CSV/vCard/ICS/portable imports, feed-key
+rotation, user management, backups, CardDAV/Google/Immich sync and test
+endpoints.
 
 Example OpenCode remote MCP configuration:
 

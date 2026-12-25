@@ -5,9 +5,12 @@ import (
 	"time"
 
 	"github.com/datey/datey/ent"
+	"github.com/datey/datey/ent/event"
 	"github.com/datey/datey/ent/giftidea"
 	"github.com/datey/datey/ent/group"
+	"github.com/datey/datey/ent/notificationlog"
 	"github.com/datey/datey/ent/person"
+	"github.com/datey/datey/ent/personnote"
 	"github.com/datey/datey/ent/relationship"
 )
 
@@ -282,12 +285,26 @@ func (r *PersonRepository) ClearPhoto(ctx context.Context, id int) (*ent.Person,
 }
 
 func (r *PersonRepository) Delete(ctx context.Context, id int) error {
-	// Cascade: delete gift ideas owned by this person before deleting the person
-	// to avoid FK violations.
+	// Cascade: delete rows that reference this person before deleting the
+	// person itself, otherwise foreign keys block the delete.
+	if _, err := r.client.NotificationLog.Delete().
+		Where(notificationlog.HasEventWith(event.HasPersonWith(person.IDEQ(id)))).
+		Exec(ctx); err != nil {
+		return err
+	}
+	if _, err := r.client.Event.Delete().Where(event.HasPersonWith(person.IDEQ(id))).Exec(ctx); err != nil {
+		return err
+	}
+	if _, err := r.client.PersonNote.Delete().Where(personnote.HasPersonWith(person.IDEQ(id))).Exec(ctx); err != nil {
+		return err
+	}
 	if _, err := r.client.GiftIdea.Delete().Where(giftidea.HasPersonWith(person.IDEQ(id))).Exec(ctx); err != nil {
 		return err
 	}
 	if _, err := r.client.Relationship.Delete().Where(relationship.Or(relationship.FromIDEQ(id), relationship.ToIDEQ(id))).Exec(ctx); err != nil {
+		return err
+	}
+	if err := r.client.Person.UpdateOneID(id).ClearGroups().ClearTags().Exec(ctx); err != nil && !ent.IsNotFound(err) {
 		return err
 	}
 	return r.client.Person.DeleteOneID(id).Exec(ctx)
