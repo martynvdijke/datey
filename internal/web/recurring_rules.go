@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -73,6 +74,26 @@ func (h *Handler) createRecurringRule(w http.ResponseWriter, r *http.Request) {
 	weekdayStr := r.FormValue("weekday")
 	dayStr := r.FormValue("day")
 
+	event, errors := h.createRecurringRuleCore(r.Context(), name, patternType, monthStr, nthStr, weekdayStr, dayStr, time.Now().Year())
+	if len(errors) > 0 {
+		h.renderRecurringRuleForm(w, r, errors, map[string]string{
+			"Name":        name,
+			"PatternType": patternType,
+			"Month":       monthStr,
+			"Nth":         nthStr,
+			"Weekday":     weekdayStr,
+			"Day":         dayStr,
+		})
+		return
+	}
+	_ = event
+	http.Redirect(w, r, fmt.Sprintf("/recurring-rules?success=Rule+%s+created", name), http.StatusSeeOther)
+}
+
+// createRecurringRuleCore validates and creates a recurring rule event. Both
+// the web form handler and the MCP write tool use it so the rules, validation
+// errors and stored event fields stay identical.
+func (h *Handler) createRecurringRuleCore(ctx context.Context, name, patternType, monthStr, nthStr, weekdayStr, dayStr string, year int) (*ent.Event, map[string]string) {
 	errors := make(map[string]string)
 	if name == "" {
 		errors["name"] = "Name is required"
@@ -156,7 +177,6 @@ func (h *Handler) createRecurringRule(w http.ResponseWriter, r *http.Request) {
 
 	var date time.Time
 	if len(errors) == 0 {
-		year := time.Now().Year()
 		d, ok := recurring.RuleEventDate(kind, nth, weekday, month, day, year)
 		if !ok {
 			errors["pattern_type"] = "That rule has no date this year"
@@ -166,15 +186,7 @@ func (h *Handler) createRecurringRule(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if len(errors) > 0 {
-		h.renderRecurringRuleForm(w, r, errors, map[string]string{
-			"Name":        name,
-			"PatternType": patternType,
-			"Month":       monthStr,
-			"Nth":         nthStr,
-			"Weekday":     weekdayStr,
-			"Day":         dayStr,
-		})
-		return
+		return nil, errors
 	}
 
 	create := h.client.Event.Create().
@@ -188,19 +200,12 @@ func (h *Handler) createRecurringRule(w http.ResponseWriter, r *http.Request) {
 	if kind == recurring.NthWeekdayRule {
 		create = create.SetRuleOrdinal(nth).SetRuleWeekday(weekday)
 	}
-	if _, err := create.Save(r.Context()); err != nil {
+	event, err := create.Save(ctx)
+	if err != nil {
 		errors["name"] = "Failed to create rule"
-		h.renderRecurringRuleForm(w, r, errors, map[string]string{
-			"Name":        name,
-			"PatternType": patternType,
-			"Month":       monthStr,
-			"Nth":         nthStr,
-			"Weekday":     weekdayStr,
-			"Day":         dayStr,
-		})
-		return
+		return nil, errors
 	}
-	http.Redirect(w, r, fmt.Sprintf("/recurring-rules?success=Rule+%s+created", name), http.StatusSeeOther)
+	return event, nil
 }
 
 func (h *Handler) renderRecurringRuleForm(w http.ResponseWriter, r *http.Request, errs map[string]string, form map[string]string) {

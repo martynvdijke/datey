@@ -40,8 +40,10 @@ services:
       - UMAMI_URL=
       - UMAMI_WEBSITE_ID=
       # MCP server at POST /api/mcp. MCP_TOKEN unset/empty disables the endpoint.
+      # MCP_WRITES=1/true/yes/enabled exposes the opt-in write tools.
       - MCP_TOKEN=
       - MCP_USER_ID=
+      - MCP_WRITES=
       # OIDC login via Authelia (see openspec/changes/add-authelia-oidc).
       # Secret via file (Docker secret) or env — never commit the value.
       - OIDC_ENABLED=false
