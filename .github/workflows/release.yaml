@@ -108,7 +108,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
-          ruby-version: '4.0.10'
+          ruby-version: '4.1.0'
 
       - name: Install trmnl_preview
         run: gem install trmnl_preview
@@ -207,7 +207,7 @@ jobs:
         run: mv mobile/build/app/outputs/flutter-apk/app-release.apk "datey-${APK_VERSION}-android.apk"
 
       - name: Upload APK to Release
-        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           tag_name: v${{ needs.release.outputs.new_release_version }}
           files: datey-${{ needs.release.outputs.new_release_version }}-android.apk
