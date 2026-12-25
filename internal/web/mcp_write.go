@@ -682,7 +682,7 @@ func (h *Handler) mcpUpdatePerson(r *http.Request, user *ent.User, rawArgs json.
 	if err := mcpRequireID("id", args.ID); err != nil {
 		return nil, err
 	}
-	if args.mcpPersonWriteArgs.empty() {
+	if args.empty() {
 		return nil, errors.New("no fields to update")
 	}
 	person, err := h.mcpMustPerson(ctx, args.ID)
@@ -1993,11 +1993,7 @@ func (h *Handler) mcpUpdateNotificationSettings(r *http.Request, user *ent.User,
 		if mode != "all" && mode != "selected" {
 			return nil, fmt.Errorf("validation failed: notification_scope_mode must be all or selected (got %q)", *args.ScopeMode)
 		}
-		if mode == "all" {
-			groupIDs = ""
-		} else {
-			groupIDs = ""
-		}
+		groupIDs = ""
 	}
 	scopeIDs := []int{}
 	if args.ScopeGroupIDs != nil {
