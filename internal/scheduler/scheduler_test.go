@@ -149,7 +149,8 @@ func TestProcessReminders_NoOccurrenceInWindowNoReminder(t *testing.T) {
 	}
 
 	// Birthday 60 days out: outside the 7-day reminder window.
-	birth := time.Date(1990, 1, 1, 0, 0, 0, 0, time.UTC)
+	target := midnightDaysFromNow(60)
+	birth := time.Date(1990, target.Month(), target.Day(), 0, 0, 0, 0, time.UTC)
 	if _, err := events.CreateForPerson(ctx, person.ID, "birthday", birth, "Birthday of Dana"); err != nil {
 		t.Fatalf("create event: %v", err)
 	}
