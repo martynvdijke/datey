@@ -1,3 +1,10 @@
+## [1.67.2](https://github.com/martynvdijke/datey/compare/v1.67.1...v1.67.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **play-store:** publish releases to the closed testing track by default ([7dbe0c5](https://github.com/martynvdijke/datey/commit/7dbe0c5b1fbfa07afd167e33236a881fd8b07819))
+
 ## [1.67.1](https://github.com/martynvdijke/datey/compare/v1.67.0...v1.67.1) (2026-12-25)
 
 # [1.67.0](https://github.com/martynvdijke/datey/compare/v1.66.0...v1.67.0) (2026-12-25)
