@@ -4,7 +4,7 @@ go 1.26.3
 
 require (
 	entgo.io/ent v0.14.6
-	github.com/6tail/lunar-go v1.4.8
+	github.com/6tail/lunar-go v1.4.9
 	github.com/SherClockHolmes/webpush-go v1.4.0
 	github.com/arran4/golang-ical v0.4.0
 	github.com/coreos/go-oidc/v3 v3.22.0
