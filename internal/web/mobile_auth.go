@@ -10,8 +10,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/datey/datey/internal/auditlog"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -179,6 +181,7 @@ func (h *Handler) mobileAuthExchange(w http.ResponseWriter, r *http.Request) {
 	userID, err := h.consumeMobileAuthCode(r.Context(), req.Code)
 	if err != nil {
 		if errors.Is(err, errMobileCodeInvalid) {
+			h.auditEvent(r, auditlog.Event{ActorUsername: "mobile", ActorType: "anonymous", AuthMethod: "mobile_code", Action: "auth.login_failure", TargetType: "user", Target: "mobile", Outcome: "failure", Summary: "mobile auth exchange failed", Metadata: map[string]any{"reason": "invalid_code"}})
 			writeAPIError(w, http.StatusBadRequest, "invalid_code", "Invalid or expired sign-in code")
 			return
 		}
@@ -200,6 +203,6 @@ func (h *Handler) mobileAuthExchange(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.sessions.SetCookie(w, raw, oidcSecure(r))
-	h.auditRecord(r, "auth.login_success", u.Username)
+	h.auditEvent(r, auditlog.Event{ActorID: u.ID, ActorUsername: u.Username, ActorRole: string(u.Role), ActorType: auditActorTypeForRole(u.Role), AuthMethod: "mobile_code", Action: "auth.login_success", TargetType: "user", TargetID: strconv.Itoa(u.ID), Target: u.Username, Outcome: "success", Summary: auditActorLabelName(u.Username) + " logged in via mobile handoff"})
 	writeAPIJSON(w, http.StatusOK, map[string]string{"session": raw})
 }

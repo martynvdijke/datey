@@ -1,6 +1,7 @@
 package web
 
 import (
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -143,6 +144,7 @@ func (h *Handler) settingsNotificationsSave(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	repo := repository.NewUserNotificationChannelRepository(h.client)
+	savedChannels := []string{}
 	for _, ct := range notificationChannelOrder {
 		target := strings.TrimSpace(r.FormValue("target_" + ct))
 		enabled := r.FormValue("enabled_"+ct) == "on"
@@ -161,6 +163,7 @@ func (h *Handler) settingsNotificationsSave(w http.ResponseWriter, r *http.Reque
 			http.Error(w, "failed to save", http.StatusInternalServerError)
 			return
 		}
+		savedChannels = append(savedChannels, ct)
 	}
 	mode := r.FormValue("notification_scope_mode")
 	if mode != "all" && mode != "selected" {
@@ -183,5 +186,6 @@ func (h *Handler) settingsNotificationsSave(w http.ResponseWriter, r *http.Reque
 		groupIDs = ""
 	}
 	_ = h.client.User.UpdateOneID(u.ID).SetNotificationScopeMode(user.NotificationScopeMode(mode)).SetNotificationScopeGroupIds(groupIDs).Exec(r.Context())
+	h.auditOp(r, "settings.notifications", "user", u.ID, fmt.Sprintf("%s updated notification settings", auditActorLabel(r)), map[string]any{"channels": savedChannels, "scope_mode": mode})
 	http.Redirect(w, r, "/settings/notifications", http.StatusSeeOther)
 }

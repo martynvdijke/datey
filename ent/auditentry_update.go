@@ -56,6 +56,93 @@ func (_u *AuditEntryUpdate) SetNillableActorUsername(v *string) *AuditEntryUpdat
 	return _u
 }
 
+// SetActorUserID sets the "actor_user_id" field.
+func (_u *AuditEntryUpdate) SetActorUserID(v int) *AuditEntryUpdate {
+	_u.mutation.ResetActorUserID()
+	_u.mutation.SetActorUserID(v)
+	return _u
+}
+
+// SetNillableActorUserID sets the "actor_user_id" field if the given value is not nil.
+func (_u *AuditEntryUpdate) SetNillableActorUserID(v *int) *AuditEntryUpdate {
+	if v != nil {
+		_u.SetActorUserID(*v)
+	}
+	return _u
+}
+
+// AddActorUserID adds value to the "actor_user_id" field.
+func (_u *AuditEntryUpdate) AddActorUserID(v int) *AuditEntryUpdate {
+	_u.mutation.AddActorUserID(v)
+	return _u
+}
+
+// ClearActorUserID clears the value of the "actor_user_id" field.
+func (_u *AuditEntryUpdate) ClearActorUserID() *AuditEntryUpdate {
+	_u.mutation.ClearActorUserID()
+	return _u
+}
+
+// SetActorType sets the "actor_type" field.
+func (_u *AuditEntryUpdate) SetActorType(v string) *AuditEntryUpdate {
+	_u.mutation.SetActorType(v)
+	return _u
+}
+
+// SetNillableActorType sets the "actor_type" field if the given value is not nil.
+func (_u *AuditEntryUpdate) SetNillableActorType(v *string) *AuditEntryUpdate {
+	if v != nil {
+		_u.SetActorType(*v)
+	}
+	return _u
+}
+
+// ClearActorType clears the value of the "actor_type" field.
+func (_u *AuditEntryUpdate) ClearActorType() *AuditEntryUpdate {
+	_u.mutation.ClearActorType()
+	return _u
+}
+
+// SetActorRole sets the "actor_role" field.
+func (_u *AuditEntryUpdate) SetActorRole(v string) *AuditEntryUpdate {
+	_u.mutation.SetActorRole(v)
+	return _u
+}
+
+// SetNillableActorRole sets the "actor_role" field if the given value is not nil.
+func (_u *AuditEntryUpdate) SetNillableActorRole(v *string) *AuditEntryUpdate {
+	if v != nil {
+		_u.SetActorRole(*v)
+	}
+	return _u
+}
+
+// ClearActorRole clears the value of the "actor_role" field.
+func (_u *AuditEntryUpdate) ClearActorRole() *AuditEntryUpdate {
+	_u.mutation.ClearActorRole()
+	return _u
+}
+
+// SetAuthMethod sets the "auth_method" field.
+func (_u *AuditEntryUpdate) SetAuthMethod(v string) *AuditEntryUpdate {
+	_u.mutation.SetAuthMethod(v)
+	return _u
+}
+
+// SetNillableAuthMethod sets the "auth_method" field if the given value is not nil.
+func (_u *AuditEntryUpdate) SetNillableAuthMethod(v *string) *AuditEntryUpdate {
+	if v != nil {
+		_u.SetAuthMethod(*v)
+	}
+	return _u
+}
+
+// ClearAuthMethod clears the value of the "auth_method" field.
+func (_u *AuditEntryUpdate) ClearAuthMethod() *AuditEntryUpdate {
+	_u.mutation.ClearAuthMethod()
+	return _u
+}
+
 // SetAction sets the "action" field.
 func (_u *AuditEntryUpdate) SetAction(v string) *AuditEntryUpdate {
 	_u.mutation.SetAction(v)
@@ -84,6 +171,46 @@ func (_u *AuditEntryUpdate) SetNillableTarget(v *string) *AuditEntryUpdate {
 	return _u
 }
 
+// SetTargetType sets the "target_type" field.
+func (_u *AuditEntryUpdate) SetTargetType(v string) *AuditEntryUpdate {
+	_u.mutation.SetTargetType(v)
+	return _u
+}
+
+// SetNillableTargetType sets the "target_type" field if the given value is not nil.
+func (_u *AuditEntryUpdate) SetNillableTargetType(v *string) *AuditEntryUpdate {
+	if v != nil {
+		_u.SetTargetType(*v)
+	}
+	return _u
+}
+
+// ClearTargetType clears the value of the "target_type" field.
+func (_u *AuditEntryUpdate) ClearTargetType() *AuditEntryUpdate {
+	_u.mutation.ClearTargetType()
+	return _u
+}
+
+// SetTargetID sets the "target_id" field.
+func (_u *AuditEntryUpdate) SetTargetID(v string) *AuditEntryUpdate {
+	_u.mutation.SetTargetID(v)
+	return _u
+}
+
+// SetNillableTargetID sets the "target_id" field if the given value is not nil.
+func (_u *AuditEntryUpdate) SetNillableTargetID(v *string) *AuditEntryUpdate {
+	if v != nil {
+		_u.SetTargetID(*v)
+	}
+	return _u
+}
+
+// ClearTargetID clears the value of the "target_id" field.
+func (_u *AuditEntryUpdate) ClearTargetID() *AuditEntryUpdate {
+	_u.mutation.ClearTargetID()
+	return _u
+}
+
 // SetSourceIP sets the "source_ip" field.
 func (_u *AuditEntryUpdate) SetSourceIP(v string) *AuditEntryUpdate {
 	_u.mutation.SetSourceIP(v)
@@ -101,6 +228,86 @@ func (_u *AuditEntryUpdate) SetNillableSourceIP(v *string) *AuditEntryUpdate {
 // ClearSourceIP clears the value of the "source_ip" field.
 func (_u *AuditEntryUpdate) ClearSourceIP() *AuditEntryUpdate {
 	_u.mutation.ClearSourceIP()
+	return _u
+}
+
+// SetUserAgent sets the "user_agent" field.
+func (_u *AuditEntryUpdate) SetUserAgent(v string) *AuditEntryUpdate {
+	_u.mutation.SetUserAgent(v)
+	return _u
+}
+
+// SetNillableUserAgent sets the "user_agent" field if the given value is not nil.
+func (_u *AuditEntryUpdate) SetNillableUserAgent(v *string) *AuditEntryUpdate {
+	if v != nil {
+		_u.SetUserAgent(*v)
+	}
+	return _u
+}
+
+// ClearUserAgent clears the value of the "user_agent" field.
+func (_u *AuditEntryUpdate) ClearUserAgent() *AuditEntryUpdate {
+	_u.mutation.ClearUserAgent()
+	return _u
+}
+
+// SetOutcome sets the "outcome" field.
+func (_u *AuditEntryUpdate) SetOutcome(v string) *AuditEntryUpdate {
+	_u.mutation.SetOutcome(v)
+	return _u
+}
+
+// SetNillableOutcome sets the "outcome" field if the given value is not nil.
+func (_u *AuditEntryUpdate) SetNillableOutcome(v *string) *AuditEntryUpdate {
+	if v != nil {
+		_u.SetOutcome(*v)
+	}
+	return _u
+}
+
+// ClearOutcome clears the value of the "outcome" field.
+func (_u *AuditEntryUpdate) ClearOutcome() *AuditEntryUpdate {
+	_u.mutation.ClearOutcome()
+	return _u
+}
+
+// SetSummary sets the "summary" field.
+func (_u *AuditEntryUpdate) SetSummary(v string) *AuditEntryUpdate {
+	_u.mutation.SetSummary(v)
+	return _u
+}
+
+// SetNillableSummary sets the "summary" field if the given value is not nil.
+func (_u *AuditEntryUpdate) SetNillableSummary(v *string) *AuditEntryUpdate {
+	if v != nil {
+		_u.SetSummary(*v)
+	}
+	return _u
+}
+
+// ClearSummary clears the value of the "summary" field.
+func (_u *AuditEntryUpdate) ClearSummary() *AuditEntryUpdate {
+	_u.mutation.ClearSummary()
+	return _u
+}
+
+// SetMetadata sets the "metadata" field.
+func (_u *AuditEntryUpdate) SetMetadata(v string) *AuditEntryUpdate {
+	_u.mutation.SetMetadata(v)
+	return _u
+}
+
+// SetNillableMetadata sets the "metadata" field if the given value is not nil.
+func (_u *AuditEntryUpdate) SetNillableMetadata(v *string) *AuditEntryUpdate {
+	if v != nil {
+		_u.SetMetadata(*v)
+	}
+	return _u
+}
+
+// ClearMetadata clears the value of the "metadata" field.
+func (_u *AuditEntryUpdate) ClearMetadata() *AuditEntryUpdate {
+	_u.mutation.ClearMetadata()
 	return _u
 }
 
@@ -174,17 +381,80 @@ func (_u *AuditEntryUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	if value, ok := _u.mutation.ActorUsername(); ok {
 		_spec.SetField(auditentry.FieldActorUsername, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.ActorUserID(); ok {
+		_spec.SetField(auditentry.FieldActorUserID, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedActorUserID(); ok {
+		_spec.AddField(auditentry.FieldActorUserID, field.TypeInt, value)
+	}
+	if _u.mutation.ActorUserIDCleared() {
+		_spec.ClearField(auditentry.FieldActorUserID, field.TypeInt)
+	}
+	if value, ok := _u.mutation.ActorType(); ok {
+		_spec.SetField(auditentry.FieldActorType, field.TypeString, value)
+	}
+	if _u.mutation.ActorTypeCleared() {
+		_spec.ClearField(auditentry.FieldActorType, field.TypeString)
+	}
+	if value, ok := _u.mutation.ActorRole(); ok {
+		_spec.SetField(auditentry.FieldActorRole, field.TypeString, value)
+	}
+	if _u.mutation.ActorRoleCleared() {
+		_spec.ClearField(auditentry.FieldActorRole, field.TypeString)
+	}
+	if value, ok := _u.mutation.AuthMethod(); ok {
+		_spec.SetField(auditentry.FieldAuthMethod, field.TypeString, value)
+	}
+	if _u.mutation.AuthMethodCleared() {
+		_spec.ClearField(auditentry.FieldAuthMethod, field.TypeString)
+	}
 	if value, ok := _u.mutation.Action(); ok {
 		_spec.SetField(auditentry.FieldAction, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Target(); ok {
 		_spec.SetField(auditentry.FieldTarget, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.TargetType(); ok {
+		_spec.SetField(auditentry.FieldTargetType, field.TypeString, value)
+	}
+	if _u.mutation.TargetTypeCleared() {
+		_spec.ClearField(auditentry.FieldTargetType, field.TypeString)
+	}
+	if value, ok := _u.mutation.TargetID(); ok {
+		_spec.SetField(auditentry.FieldTargetID, field.TypeString, value)
+	}
+	if _u.mutation.TargetIDCleared() {
+		_spec.ClearField(auditentry.FieldTargetID, field.TypeString)
+	}
 	if value, ok := _u.mutation.SourceIP(); ok {
 		_spec.SetField(auditentry.FieldSourceIP, field.TypeString, value)
 	}
 	if _u.mutation.SourceIPCleared() {
 		_spec.ClearField(auditentry.FieldSourceIP, field.TypeString)
+	}
+	if value, ok := _u.mutation.UserAgent(); ok {
+		_spec.SetField(auditentry.FieldUserAgent, field.TypeString, value)
+	}
+	if _u.mutation.UserAgentCleared() {
+		_spec.ClearField(auditentry.FieldUserAgent, field.TypeString)
+	}
+	if value, ok := _u.mutation.Outcome(); ok {
+		_spec.SetField(auditentry.FieldOutcome, field.TypeString, value)
+	}
+	if _u.mutation.OutcomeCleared() {
+		_spec.ClearField(auditentry.FieldOutcome, field.TypeString)
+	}
+	if value, ok := _u.mutation.Summary(); ok {
+		_spec.SetField(auditentry.FieldSummary, field.TypeString, value)
+	}
+	if _u.mutation.SummaryCleared() {
+		_spec.ClearField(auditentry.FieldSummary, field.TypeString)
+	}
+	if value, ok := _u.mutation.Metadata(); ok {
+		_spec.SetField(auditentry.FieldMetadata, field.TypeString, value)
+	}
+	if _u.mutation.MetadataCleared() {
+		_spec.ClearField(auditentry.FieldMetadata, field.TypeString)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -234,6 +504,93 @@ func (_u *AuditEntryUpdateOne) SetNillableActorUsername(v *string) *AuditEntryUp
 	return _u
 }
 
+// SetActorUserID sets the "actor_user_id" field.
+func (_u *AuditEntryUpdateOne) SetActorUserID(v int) *AuditEntryUpdateOne {
+	_u.mutation.ResetActorUserID()
+	_u.mutation.SetActorUserID(v)
+	return _u
+}
+
+// SetNillableActorUserID sets the "actor_user_id" field if the given value is not nil.
+func (_u *AuditEntryUpdateOne) SetNillableActorUserID(v *int) *AuditEntryUpdateOne {
+	if v != nil {
+		_u.SetActorUserID(*v)
+	}
+	return _u
+}
+
+// AddActorUserID adds value to the "actor_user_id" field.
+func (_u *AuditEntryUpdateOne) AddActorUserID(v int) *AuditEntryUpdateOne {
+	_u.mutation.AddActorUserID(v)
+	return _u
+}
+
+// ClearActorUserID clears the value of the "actor_user_id" field.
+func (_u *AuditEntryUpdateOne) ClearActorUserID() *AuditEntryUpdateOne {
+	_u.mutation.ClearActorUserID()
+	return _u
+}
+
+// SetActorType sets the "actor_type" field.
+func (_u *AuditEntryUpdateOne) SetActorType(v string) *AuditEntryUpdateOne {
+	_u.mutation.SetActorType(v)
+	return _u
+}
+
+// SetNillableActorType sets the "actor_type" field if the given value is not nil.
+func (_u *AuditEntryUpdateOne) SetNillableActorType(v *string) *AuditEntryUpdateOne {
+	if v != nil {
+		_u.SetActorType(*v)
+	}
+	return _u
+}
+
+// ClearActorType clears the value of the "actor_type" field.
+func (_u *AuditEntryUpdateOne) ClearActorType() *AuditEntryUpdateOne {
+	_u.mutation.ClearActorType()
+	return _u
+}
+
+// SetActorRole sets the "actor_role" field.
+func (_u *AuditEntryUpdateOne) SetActorRole(v string) *AuditEntryUpdateOne {
+	_u.mutation.SetActorRole(v)
+	return _u
+}
+
+// SetNillableActorRole sets the "actor_role" field if the given value is not nil.
+func (_u *AuditEntryUpdateOne) SetNillableActorRole(v *string) *AuditEntryUpdateOne {
+	if v != nil {
+		_u.SetActorRole(*v)
+	}
+	return _u
+}
+
+// ClearActorRole clears the value of the "actor_role" field.
+func (_u *AuditEntryUpdateOne) ClearActorRole() *AuditEntryUpdateOne {
+	_u.mutation.ClearActorRole()
+	return _u
+}
+
+// SetAuthMethod sets the "auth_method" field.
+func (_u *AuditEntryUpdateOne) SetAuthMethod(v string) *AuditEntryUpdateOne {
+	_u.mutation.SetAuthMethod(v)
+	return _u
+}
+
+// SetNillableAuthMethod sets the "auth_method" field if the given value is not nil.
+func (_u *AuditEntryUpdateOne) SetNillableAuthMethod(v *string) *AuditEntryUpdateOne {
+	if v != nil {
+		_u.SetAuthMethod(*v)
+	}
+	return _u
+}
+
+// ClearAuthMethod clears the value of the "auth_method" field.
+func (_u *AuditEntryUpdateOne) ClearAuthMethod() *AuditEntryUpdateOne {
+	_u.mutation.ClearAuthMethod()
+	return _u
+}
+
 // SetAction sets the "action" field.
 func (_u *AuditEntryUpdateOne) SetAction(v string) *AuditEntryUpdateOne {
 	_u.mutation.SetAction(v)
@@ -262,6 +619,46 @@ func (_u *AuditEntryUpdateOne) SetNillableTarget(v *string) *AuditEntryUpdateOne
 	return _u
 }
 
+// SetTargetType sets the "target_type" field.
+func (_u *AuditEntryUpdateOne) SetTargetType(v string) *AuditEntryUpdateOne {
+	_u.mutation.SetTargetType(v)
+	return _u
+}
+
+// SetNillableTargetType sets the "target_type" field if the given value is not nil.
+func (_u *AuditEntryUpdateOne) SetNillableTargetType(v *string) *AuditEntryUpdateOne {
+	if v != nil {
+		_u.SetTargetType(*v)
+	}
+	return _u
+}
+
+// ClearTargetType clears the value of the "target_type" field.
+func (_u *AuditEntryUpdateOne) ClearTargetType() *AuditEntryUpdateOne {
+	_u.mutation.ClearTargetType()
+	return _u
+}
+
+// SetTargetID sets the "target_id" field.
+func (_u *AuditEntryUpdateOne) SetTargetID(v string) *AuditEntryUpdateOne {
+	_u.mutation.SetTargetID(v)
+	return _u
+}
+
+// SetNillableTargetID sets the "target_id" field if the given value is not nil.
+func (_u *AuditEntryUpdateOne) SetNillableTargetID(v *string) *AuditEntryUpdateOne {
+	if v != nil {
+		_u.SetTargetID(*v)
+	}
+	return _u
+}
+
+// ClearTargetID clears the value of the "target_id" field.
+func (_u *AuditEntryUpdateOne) ClearTargetID() *AuditEntryUpdateOne {
+	_u.mutation.ClearTargetID()
+	return _u
+}
+
 // SetSourceIP sets the "source_ip" field.
 func (_u *AuditEntryUpdateOne) SetSourceIP(v string) *AuditEntryUpdateOne {
 	_u.mutation.SetSourceIP(v)
@@ -279,6 +676,86 @@ func (_u *AuditEntryUpdateOne) SetNillableSourceIP(v *string) *AuditEntryUpdateO
 // ClearSourceIP clears the value of the "source_ip" field.
 func (_u *AuditEntryUpdateOne) ClearSourceIP() *AuditEntryUpdateOne {
 	_u.mutation.ClearSourceIP()
+	return _u
+}
+
+// SetUserAgent sets the "user_agent" field.
+func (_u *AuditEntryUpdateOne) SetUserAgent(v string) *AuditEntryUpdateOne {
+	_u.mutation.SetUserAgent(v)
+	return _u
+}
+
+// SetNillableUserAgent sets the "user_agent" field if the given value is not nil.
+func (_u *AuditEntryUpdateOne) SetNillableUserAgent(v *string) *AuditEntryUpdateOne {
+	if v != nil {
+		_u.SetUserAgent(*v)
+	}
+	return _u
+}
+
+// ClearUserAgent clears the value of the "user_agent" field.
+func (_u *AuditEntryUpdateOne) ClearUserAgent() *AuditEntryUpdateOne {
+	_u.mutation.ClearUserAgent()
+	return _u
+}
+
+// SetOutcome sets the "outcome" field.
+func (_u *AuditEntryUpdateOne) SetOutcome(v string) *AuditEntryUpdateOne {
+	_u.mutation.SetOutcome(v)
+	return _u
+}
+
+// SetNillableOutcome sets the "outcome" field if the given value is not nil.
+func (_u *AuditEntryUpdateOne) SetNillableOutcome(v *string) *AuditEntryUpdateOne {
+	if v != nil {
+		_u.SetOutcome(*v)
+	}
+	return _u
+}
+
+// ClearOutcome clears the value of the "outcome" field.
+func (_u *AuditEntryUpdateOne) ClearOutcome() *AuditEntryUpdateOne {
+	_u.mutation.ClearOutcome()
+	return _u
+}
+
+// SetSummary sets the "summary" field.
+func (_u *AuditEntryUpdateOne) SetSummary(v string) *AuditEntryUpdateOne {
+	_u.mutation.SetSummary(v)
+	return _u
+}
+
+// SetNillableSummary sets the "summary" field if the given value is not nil.
+func (_u *AuditEntryUpdateOne) SetNillableSummary(v *string) *AuditEntryUpdateOne {
+	if v != nil {
+		_u.SetSummary(*v)
+	}
+	return _u
+}
+
+// ClearSummary clears the value of the "summary" field.
+func (_u *AuditEntryUpdateOne) ClearSummary() *AuditEntryUpdateOne {
+	_u.mutation.ClearSummary()
+	return _u
+}
+
+// SetMetadata sets the "metadata" field.
+func (_u *AuditEntryUpdateOne) SetMetadata(v string) *AuditEntryUpdateOne {
+	_u.mutation.SetMetadata(v)
+	return _u
+}
+
+// SetNillableMetadata sets the "metadata" field if the given value is not nil.
+func (_u *AuditEntryUpdateOne) SetNillableMetadata(v *string) *AuditEntryUpdateOne {
+	if v != nil {
+		_u.SetMetadata(*v)
+	}
+	return _u
+}
+
+// ClearMetadata clears the value of the "metadata" field.
+func (_u *AuditEntryUpdateOne) ClearMetadata() *AuditEntryUpdateOne {
+	_u.mutation.ClearMetadata()
 	return _u
 }
 
@@ -382,17 +859,80 @@ func (_u *AuditEntryUpdateOne) sqlSave(ctx context.Context) (_node *AuditEntry, 
 	if value, ok := _u.mutation.ActorUsername(); ok {
 		_spec.SetField(auditentry.FieldActorUsername, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.ActorUserID(); ok {
+		_spec.SetField(auditentry.FieldActorUserID, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedActorUserID(); ok {
+		_spec.AddField(auditentry.FieldActorUserID, field.TypeInt, value)
+	}
+	if _u.mutation.ActorUserIDCleared() {
+		_spec.ClearField(auditentry.FieldActorUserID, field.TypeInt)
+	}
+	if value, ok := _u.mutation.ActorType(); ok {
+		_spec.SetField(auditentry.FieldActorType, field.TypeString, value)
+	}
+	if _u.mutation.ActorTypeCleared() {
+		_spec.ClearField(auditentry.FieldActorType, field.TypeString)
+	}
+	if value, ok := _u.mutation.ActorRole(); ok {
+		_spec.SetField(auditentry.FieldActorRole, field.TypeString, value)
+	}
+	if _u.mutation.ActorRoleCleared() {
+		_spec.ClearField(auditentry.FieldActorRole, field.TypeString)
+	}
+	if value, ok := _u.mutation.AuthMethod(); ok {
+		_spec.SetField(auditentry.FieldAuthMethod, field.TypeString, value)
+	}
+	if _u.mutation.AuthMethodCleared() {
+		_spec.ClearField(auditentry.FieldAuthMethod, field.TypeString)
+	}
 	if value, ok := _u.mutation.Action(); ok {
 		_spec.SetField(auditentry.FieldAction, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Target(); ok {
 		_spec.SetField(auditentry.FieldTarget, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.TargetType(); ok {
+		_spec.SetField(auditentry.FieldTargetType, field.TypeString, value)
+	}
+	if _u.mutation.TargetTypeCleared() {
+		_spec.ClearField(auditentry.FieldTargetType, field.TypeString)
+	}
+	if value, ok := _u.mutation.TargetID(); ok {
+		_spec.SetField(auditentry.FieldTargetID, field.TypeString, value)
+	}
+	if _u.mutation.TargetIDCleared() {
+		_spec.ClearField(auditentry.FieldTargetID, field.TypeString)
+	}
 	if value, ok := _u.mutation.SourceIP(); ok {
 		_spec.SetField(auditentry.FieldSourceIP, field.TypeString, value)
 	}
 	if _u.mutation.SourceIPCleared() {
 		_spec.ClearField(auditentry.FieldSourceIP, field.TypeString)
+	}
+	if value, ok := _u.mutation.UserAgent(); ok {
+		_spec.SetField(auditentry.FieldUserAgent, field.TypeString, value)
+	}
+	if _u.mutation.UserAgentCleared() {
+		_spec.ClearField(auditentry.FieldUserAgent, field.TypeString)
+	}
+	if value, ok := _u.mutation.Outcome(); ok {
+		_spec.SetField(auditentry.FieldOutcome, field.TypeString, value)
+	}
+	if _u.mutation.OutcomeCleared() {
+		_spec.ClearField(auditentry.FieldOutcome, field.TypeString)
+	}
+	if value, ok := _u.mutation.Summary(); ok {
+		_spec.SetField(auditentry.FieldSummary, field.TypeString, value)
+	}
+	if _u.mutation.SummaryCleared() {
+		_spec.ClearField(auditentry.FieldSummary, field.TypeString)
+	}
+	if value, ok := _u.mutation.Metadata(); ok {
+		_spec.SetField(auditentry.FieldMetadata, field.TypeString, value)
+	}
+	if _u.mutation.MetadataCleared() {
+		_spec.ClearField(auditentry.FieldMetadata, field.TypeString)
 	}
 	_node = &AuditEntry{config: _u.config}
 	_spec.Assign = _node.assignValues

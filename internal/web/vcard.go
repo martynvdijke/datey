@@ -157,6 +157,7 @@ func (h *Handler) handleImportVCard(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	h.auditOutcome(r, auditOutcomeForStatus(http.StatusOK), "person.import_vcard", "person", "", fmt.Sprintf("%s imported vCards: %d imported, %d updated, %d skipped", auditActorLabel(r), imported, updated, skipped), map[string]any{"imported": imported, "updated": updated, "skipped": skipped, "birthdays_created": birthdays, "overwrite": overwrite, "files": len(files)})
 	// HTMX request — return inline results partial + toast.
 	if r.Header.Get("HX-Request") == "true" {
 		isHX := true

@@ -21,12 +21,32 @@ type AuditEntry struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// ActorUsername holds the value of the "actor_username" field.
 	ActorUsername string `json:"actor_username,omitempty"`
+	// ActorUserID holds the value of the "actor_user_id" field.
+	ActorUserID int `json:"actor_user_id,omitempty"`
+	// ActorType holds the value of the "actor_type" field.
+	ActorType string `json:"actor_type,omitempty"`
+	// ActorRole holds the value of the "actor_role" field.
+	ActorRole string `json:"actor_role,omitempty"`
+	// AuthMethod holds the value of the "auth_method" field.
+	AuthMethod string `json:"auth_method,omitempty"`
 	// Action holds the value of the "action" field.
 	Action string `json:"action,omitempty"`
 	// Target holds the value of the "target" field.
 	Target string `json:"target,omitempty"`
+	// TargetType holds the value of the "target_type" field.
+	TargetType string `json:"target_type,omitempty"`
+	// TargetID holds the value of the "target_id" field.
+	TargetID string `json:"target_id,omitempty"`
 	// SourceIP holds the value of the "source_ip" field.
-	SourceIP     string `json:"source_ip,omitempty"`
+	SourceIP string `json:"source_ip,omitempty"`
+	// UserAgent holds the value of the "user_agent" field.
+	UserAgent string `json:"user_agent,omitempty"`
+	// Outcome holds the value of the "outcome" field.
+	Outcome string `json:"outcome,omitempty"`
+	// Summary holds the value of the "summary" field.
+	Summary string `json:"summary,omitempty"`
+	// Metadata holds the value of the "metadata" field.
+	Metadata     string `json:"metadata,omitempty"`
 	selectValues sql.SelectValues
 }
 
@@ -35,9 +55,9 @@ func (*AuditEntry) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case auditentry.FieldID:
+		case auditentry.FieldID, auditentry.FieldActorUserID:
 			values[i] = new(sql.NullInt64)
-		case auditentry.FieldActorUsername, auditentry.FieldAction, auditentry.FieldTarget, auditentry.FieldSourceIP:
+		case auditentry.FieldActorUsername, auditentry.FieldActorType, auditentry.FieldActorRole, auditentry.FieldAuthMethod, auditentry.FieldAction, auditentry.FieldTarget, auditentry.FieldTargetType, auditentry.FieldTargetID, auditentry.FieldSourceIP, auditentry.FieldUserAgent, auditentry.FieldOutcome, auditentry.FieldSummary, auditentry.FieldMetadata:
 			values[i] = new(sql.NullString)
 		case auditentry.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -74,6 +94,30 @@ func (_m *AuditEntry) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.ActorUsername = value.String
 			}
+		case auditentry.FieldActorUserID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field actor_user_id", values[i])
+			} else if value.Valid {
+				_m.ActorUserID = int(value.Int64)
+			}
+		case auditentry.FieldActorType:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field actor_type", values[i])
+			} else if value.Valid {
+				_m.ActorType = value.String
+			}
+		case auditentry.FieldActorRole:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field actor_role", values[i])
+			} else if value.Valid {
+				_m.ActorRole = value.String
+			}
+		case auditentry.FieldAuthMethod:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field auth_method", values[i])
+			} else if value.Valid {
+				_m.AuthMethod = value.String
+			}
 		case auditentry.FieldAction:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field action", values[i])
@@ -86,11 +130,47 @@ func (_m *AuditEntry) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Target = value.String
 			}
+		case auditentry.FieldTargetType:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field target_type", values[i])
+			} else if value.Valid {
+				_m.TargetType = value.String
+			}
+		case auditentry.FieldTargetID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field target_id", values[i])
+			} else if value.Valid {
+				_m.TargetID = value.String
+			}
 		case auditentry.FieldSourceIP:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field source_ip", values[i])
 			} else if value.Valid {
 				_m.SourceIP = value.String
+			}
+		case auditentry.FieldUserAgent:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field user_agent", values[i])
+			} else if value.Valid {
+				_m.UserAgent = value.String
+			}
+		case auditentry.FieldOutcome:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field outcome", values[i])
+			} else if value.Valid {
+				_m.Outcome = value.String
+			}
+		case auditentry.FieldSummary:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field summary", values[i])
+			} else if value.Valid {
+				_m.Summary = value.String
+			}
+		case auditentry.FieldMetadata:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field metadata", values[i])
+			} else if value.Valid {
+				_m.Metadata = value.String
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -134,14 +214,44 @@ func (_m *AuditEntry) String() string {
 	builder.WriteString("actor_username=")
 	builder.WriteString(_m.ActorUsername)
 	builder.WriteString(", ")
+	builder.WriteString("actor_user_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ActorUserID))
+	builder.WriteString(", ")
+	builder.WriteString("actor_type=")
+	builder.WriteString(_m.ActorType)
+	builder.WriteString(", ")
+	builder.WriteString("actor_role=")
+	builder.WriteString(_m.ActorRole)
+	builder.WriteString(", ")
+	builder.WriteString("auth_method=")
+	builder.WriteString(_m.AuthMethod)
+	builder.WriteString(", ")
 	builder.WriteString("action=")
 	builder.WriteString(_m.Action)
 	builder.WriteString(", ")
 	builder.WriteString("target=")
 	builder.WriteString(_m.Target)
 	builder.WriteString(", ")
+	builder.WriteString("target_type=")
+	builder.WriteString(_m.TargetType)
+	builder.WriteString(", ")
+	builder.WriteString("target_id=")
+	builder.WriteString(_m.TargetID)
+	builder.WriteString(", ")
 	builder.WriteString("source_ip=")
 	builder.WriteString(_m.SourceIP)
+	builder.WriteString(", ")
+	builder.WriteString("user_agent=")
+	builder.WriteString(_m.UserAgent)
+	builder.WriteString(", ")
+	builder.WriteString("outcome=")
+	builder.WriteString(_m.Outcome)
+	builder.WriteString(", ")
+	builder.WriteString("summary=")
+	builder.WriteString(_m.Summary)
+	builder.WriteString(", ")
+	builder.WriteString("metadata=")
+	builder.WriteString(_m.Metadata)
 	builder.WriteByte(')')
 	return builder.String()
 }

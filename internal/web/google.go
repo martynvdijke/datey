@@ -3,6 +3,7 @@ package web
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"fmt"
 	"log/slog"
 	"net/http"
 
@@ -39,7 +40,7 @@ func (h *Handler) settingsGoogleSave(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "failed", http.StatusInternalServerError)
 		return
 	}
-	h.auditRecord(r, "config.save", "google")
+	h.auditOp(r, "config.save", "config", "google", auditActorLabel(r)+" updated Google Contacts settings", map[string]any{"section": "google"})
 	http.Redirect(w, r, "/settings?success=Google+settings+saved", http.StatusSeeOther)
 }
 
@@ -104,6 +105,7 @@ func (h *Handler) settingsGoogleCallback(w http.ResponseWriter, r *http.Request)
 		h.cfg.GoogleRefreshToken = tok.RefreshToken
 	}
 	_ = h.settingsStore.SetGoogleOAuthState(r.Context(), "")
+	h.auditOp(r, "google.connect", "config", "google", auditActorLabel(r)+" connected Google Contacts", nil)
 	http.Redirect(w, r, "/settings?success=Google+account+connected", http.StatusSeeOther)
 }
 
@@ -134,6 +136,6 @@ func (h *Handler) settingsGoogleSync(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	slog.Info("google manual sync", "created", res.Created, "updated", res.Updated)
-	h.auditRecord(r, "google.sync", "")
+	h.auditOp(r, "google.sync", "google", "", fmt.Sprintf("%s ran Google Contacts sync", auditActorLabel(r)), map[string]any{"created": res.Created, "updated": res.Updated})
 	http.Redirect(w, r, "/settings?success=Google+sync+complete", http.StatusSeeOther)
 }

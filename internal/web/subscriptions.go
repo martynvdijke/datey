@@ -65,7 +65,7 @@ func (h *Handler) subscriptionCreate(w http.ResponseWriter, r *http.Request) {
 		h.renderError(w, r, http.StatusInternalServerError)
 		return
 	}
-	h.auditRecord(r, "subscription.create", name)
+	h.auditOp(r, "subscription.create", "subscription", name, fmt.Sprintf("%s created subscription %q", auditActorLabel(r), name), map[string]any{"name": name, "enabled": enabled})
 	h.redirectSubscriptions(w, r, "success", "subscriptions.created")
 }
 
@@ -93,7 +93,7 @@ func (h *Handler) subscriptionUpdate(w http.ResponseWriter, r *http.Request) {
 		h.renderError(w, r, http.StatusNotFound)
 		return
 	}
-	h.auditRecord(r, "subscription.update", strconv.Itoa(id))
+	h.auditOp(r, "subscription.update", "subscription", id, fmt.Sprintf("%s updated subscription #%d", auditActorLabel(r), id), map[string]any{"name": name, "enabled": enabled})
 	h.redirectSubscriptions(w, r, "success", "subscriptions.saved")
 }
 
@@ -114,7 +114,7 @@ func (h *Handler) subscriptionToggle(w http.ResponseWriter, r *http.Request) {
 		h.renderError(w, r, http.StatusInternalServerError)
 		return
 	}
-	h.auditRecord(r, "subscription.toggle", strconv.Itoa(id))
+	h.auditOp(r, "subscription.toggle", "subscription", id, fmt.Sprintf("%s toggled subscription #%d", auditActorLabel(r), id), map[string]any{"enabled": !sub.Enabled})
 	key := "subscriptions.disabled_done"
 	if !sub.Enabled {
 		key = "subscriptions.enabled_done"
@@ -135,7 +135,7 @@ func (h *Handler) subscriptionRefresh(w http.ResponseWriter, r *http.Request) {
 		h.redirectSubscriptions(w, r, "error", "subscriptions.refresh_failed", err.Error())
 		return
 	}
-	h.auditRecord(r, "subscription.refresh", strconv.Itoa(id))
+	h.auditOp(r, "subscription.refresh", "subscription", id, fmt.Sprintf("%s refreshed subscription #%d", auditActorLabel(r), id), map[string]any{"created": summary.Created, "updated": summary.Updated, "deleted": summary.Deleted})
 	h.redirectSubscriptions(w, r, "success", "subscriptions.refresh_result",
 		summary.Created, summary.Updated, summary.Deleted)
 }
@@ -152,7 +152,7 @@ func (h *Handler) subscriptionDelete(w http.ResponseWriter, r *http.Request) {
 		h.renderError(w, r, http.StatusNotFound)
 		return
 	}
-	h.auditRecord(r, "subscription.delete", strconv.Itoa(id))
+	h.auditOp(r, "subscription.delete", "subscription", id, fmt.Sprintf("%s deleted subscription #%d", auditActorLabel(r), id), nil)
 	h.redirectSubscriptions(w, r, "success", "subscriptions.deleted")
 }
 

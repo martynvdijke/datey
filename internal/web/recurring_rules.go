@@ -86,7 +86,9 @@ func (h *Handler) createRecurringRule(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
-	_ = event
+	if event != nil {
+		h.auditOp(r, "recurring_rule.create", "recurring_rule", event.ID, fmt.Sprintf("%s created recurring rule #%d (%s)", auditActorLabel(r), event.ID, name), map[string]any{"name": name, "pattern_type": patternType})
+	}
 	http.Redirect(w, r, fmt.Sprintf("/recurring-rules?success=Rule+%s+created", name), http.StatusSeeOther)
 }
 
@@ -242,6 +244,7 @@ func (h *Handler) deleteRecurringRule(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
+	h.auditOp(r, "recurring_rule.delete", "recurring_rule", id, fmt.Sprintf("%s deleted recurring rule #%d (%s)", auditActorLabel(r), id, e.Description), map[string]any{"name": e.Description})
 	toastHeader(w, "Rule deleted", "success")
 	w.Header().Set("HX-Refresh", "true")
 	w.WriteHeader(http.StatusOK)

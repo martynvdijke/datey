@@ -1,6 +1,7 @@
 package web
 
 import (
+	"fmt"
 	"net/http"
 
 	"github.com/datey/datey/internal/i18n"
@@ -31,6 +32,7 @@ func (h *Handler) settingsLocaleSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Update context for subsequent rendering? Client will reload; set toast and refresh
+	h.auditOp(r, "settings.locale", "user", u.ID, fmt.Sprintf("%s changed language to %q", auditActorLabel(r), locale), map[string]any{"locale": locale})
 	toastHeader(w, "Language saved", "success")
 	w.Header().Set("HX-Refresh", "true")
 	w.WriteHeader(http.StatusOK)

@@ -3,6 +3,7 @@ package web
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/datey/datey/internal/auditlog"
 	"net/http"
 	"sort"
 	"strings"
@@ -210,10 +211,22 @@ func (h *Handler) apiDeleteMe(w http.ResponseWriter, r *http.Request) {
 // using it here would write the deleted username back into the audit log right
 // after account.Delete relabelled it.
 func (h *Handler) auditDeletedAccount(r *http.Request, userID int) {
+	h.markAudited(r)
 	if h.audit == nil {
 		return
 	}
-	h.audit.RecordWithActor(r.Context(), account.DeletedActor, "", "account.delete_self", fmt.Sprintf("user:%d", userID))
+	h.audit.RecordEvent(r, auditlog.Event{
+		ActorUsername: account.DeletedActor,
+		ActorType:     "user",
+		AuthMethod:    "session",
+		Action:        "account.delete_self",
+		TargetType:    "user",
+		TargetID:      fmt.Sprintf("%d", userID),
+		Target:        fmt.Sprintf("user:%d", userID),
+		Outcome:       "success",
+		Summary:       "account #" + fmt.Sprintf("%d", userID) + " deleted itself",
+		Metadata:      map[string]any{"user_id": userID},
+	})
 }
 
 // apiExportMe returns the requester's attributable data as JSON.

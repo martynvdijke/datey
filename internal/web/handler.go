@@ -19,6 +19,7 @@ import (
 	"github.com/datey/datey/handlers"
 	"github.com/datey/datey/internal/account"
 	"github.com/datey/datey/internal/age"
+	"github.com/datey/datey/internal/auditlog"
 	"github.com/datey/datey/internal/config"
 	"github.com/datey/datey/internal/i18n"
 	"github.com/datey/datey/internal/immich"
@@ -75,12 +76,7 @@ type Handler struct {
 type auditRecorder interface {
 	Record(r *http.Request, action, target string)
 	RecordWithActor(ctx context.Context, actor, ip, action, target string)
-}
-
-func (h *Handler) auditRecord(r *http.Request, action, target string) {
-	if h.audit != nil {
-		h.audit.Record(r, action, target)
-	}
+	RecordEvent(r *http.Request, ev auditlog.Event)
 }
 
 func (h *Handler) SetAuditRecorder(a auditRecorder) { h.audit = a }
@@ -138,6 +134,10 @@ func NewHandler(cfg *config.Config, client *ent.Client, notifReg *notifier.Regis
 }
 
 func (h *Handler) RegisterRoutes(r chi.Router) {
+	// Safe fallback: every mutating request without an explicit audit call is
+	// still recorded with method-derived action, actor, IP and status.
+	r.Use(h.AuditFallback)
+
 	// Static files — no middleware applied
 	r.Get("/static/*", func(w http.ResponseWriter, r *http.Request) {
 		path := r.PathValue("*")
@@ -410,6 +410,7 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 				r.Post("/users/create", h.userCreate)
 				r.Post("/users/{id}/delete", h.userDelete)
 				r.Get("/settings/audit", h.auditLog)
+				r.Get("/api/audit", h.auditLogAPI)
 
 				// Live ICS subscriptions
 				r.Get("/settings/subscriptions", h.subscriptionsPage)
@@ -747,7 +748,7 @@ func (h *Handler) userCreate(w http.ResponseWriter, r *http.Request) {
 		userRole = user.RoleAdmin
 	}
 
-	_, err = h.users.Create(r.Context(), username, string(hash), userRole)
+	created, err := h.users.Create(r.Context(), username, string(hash), userRole)
 	if err != nil {
 		slog.Error("create user", "error", err)
 		users, listErr := h.users.List(r.Context())
@@ -767,7 +768,7 @@ func (h *Handler) userCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.auditRecord(r, "user.create", username)
+	h.auditEvent(r, auditlog.Event{Action: "user.create", TargetType: "user", TargetID: strconv.Itoa(created.ID), Target: username, Summary: auditActorLabel(r) + " created user " + username, Metadata: map[string]any{"username": username, "role": string(userRole)}})
 	http.Redirect(w, r, "/users?success=User+"+username+"+created", http.StatusSeeOther)
 }
 
@@ -821,13 +822,7 @@ func (h *Handler) userDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	// Keep the deleted account pseudonymous in the audit trail: the actor is
 	// the administrator performing the action, the target is a numeric id.
-	actor := ""
-	if currentUser != nil {
-		actor = currentUser.Username
-	}
-	if h.audit != nil {
-		h.audit.RecordWithActor(r.Context(), actor, "", "user.delete", fmt.Sprintf("user:%d", id))
-	}
+	h.auditEvent(r, auditlog.Event{Action: "user.delete", TargetType: "user", TargetID: strconv.Itoa(id), Target: username, Summary: auditActorLabel(r) + " deleted user #" + strconv.Itoa(id), Metadata: map[string]any{"username": username}})
 	w.Header().Set("HX-Refresh", "true")
 	w.WriteHeader(http.StatusOK)
 }

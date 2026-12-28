@@ -147,7 +147,7 @@ func main() {
 	}
 
 	handler := web.NewHandler(cfg, client, reg, store)
-	handler.SetAuditRecorder(auditlog.NewFromClient(client))
+	handler.SetAuditRecorder(auditlog.NewFromClientWithTrustedProxies(client, cfg.AuditTrustedProxies))
 	handler.EnableTelegramSearch() // attach FTS5 index so Telegram /search works
 	handlers.Version = Version
 	handler.RegisterRoutes(r)

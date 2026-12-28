@@ -147,6 +147,10 @@ type Config struct {
 	OIDCScopes           string
 
 	AuditRetentionMax int
+	// AuditTrustedProxies lists comma-separated IPs/CIDRs (plus loopback,
+	// private, any) whose X-Forwarded-For / X-Real-IP headers are trusted for
+	// audit client-IP resolution. Empty means RemoteAddr only.
+	AuditTrustedProxies string
 
 	// Legal identity of the instance operator. These appear verbatim in the
 	// published privacy policy, terms and deletion page, so they are
@@ -259,7 +263,8 @@ func Load() (*Config, error) {
 		OIDCRedirectURL:      getEnv("OIDC_REDIRECT_URL", ""),
 		OIDCScopes:           getEnv("OIDC_SCOPES", "openid email profile groups"),
 
-		AuditRetentionMax: getEnvInt("AUDIT_RETENTION_MAX", 10000),
+		AuditRetentionMax:   getEnvInt("AUDIT_RETENTION_MAX", 10000),
+		AuditTrustedProxies: getEnv("AUDIT_TRUSTED_PROXIES", ""),
 
 		LegalControllerName: strings.TrimSpace(getEnv("LEGAL_CONTROLLER_NAME", "")),
 		LegalContactEmail:   strings.TrimSpace(getEnv("LEGAL_CONTACT_EMAIL", "")),

@@ -32,6 +32,62 @@ func (_c *AuditEntryCreate) SetActorUsername(v string) *AuditEntryCreate {
 	return _c
 }
 
+// SetActorUserID sets the "actor_user_id" field.
+func (_c *AuditEntryCreate) SetActorUserID(v int) *AuditEntryCreate {
+	_c.mutation.SetActorUserID(v)
+	return _c
+}
+
+// SetNillableActorUserID sets the "actor_user_id" field if the given value is not nil.
+func (_c *AuditEntryCreate) SetNillableActorUserID(v *int) *AuditEntryCreate {
+	if v != nil {
+		_c.SetActorUserID(*v)
+	}
+	return _c
+}
+
+// SetActorType sets the "actor_type" field.
+func (_c *AuditEntryCreate) SetActorType(v string) *AuditEntryCreate {
+	_c.mutation.SetActorType(v)
+	return _c
+}
+
+// SetNillableActorType sets the "actor_type" field if the given value is not nil.
+func (_c *AuditEntryCreate) SetNillableActorType(v *string) *AuditEntryCreate {
+	if v != nil {
+		_c.SetActorType(*v)
+	}
+	return _c
+}
+
+// SetActorRole sets the "actor_role" field.
+func (_c *AuditEntryCreate) SetActorRole(v string) *AuditEntryCreate {
+	_c.mutation.SetActorRole(v)
+	return _c
+}
+
+// SetNillableActorRole sets the "actor_role" field if the given value is not nil.
+func (_c *AuditEntryCreate) SetNillableActorRole(v *string) *AuditEntryCreate {
+	if v != nil {
+		_c.SetActorRole(*v)
+	}
+	return _c
+}
+
+// SetAuthMethod sets the "auth_method" field.
+func (_c *AuditEntryCreate) SetAuthMethod(v string) *AuditEntryCreate {
+	_c.mutation.SetAuthMethod(v)
+	return _c
+}
+
+// SetNillableAuthMethod sets the "auth_method" field if the given value is not nil.
+func (_c *AuditEntryCreate) SetNillableAuthMethod(v *string) *AuditEntryCreate {
+	if v != nil {
+		_c.SetAuthMethod(*v)
+	}
+	return _c
+}
+
 // SetAction sets the "action" field.
 func (_c *AuditEntryCreate) SetAction(v string) *AuditEntryCreate {
 	_c.mutation.SetAction(v)
@@ -52,6 +108,34 @@ func (_c *AuditEntryCreate) SetNillableTarget(v *string) *AuditEntryCreate {
 	return _c
 }
 
+// SetTargetType sets the "target_type" field.
+func (_c *AuditEntryCreate) SetTargetType(v string) *AuditEntryCreate {
+	_c.mutation.SetTargetType(v)
+	return _c
+}
+
+// SetNillableTargetType sets the "target_type" field if the given value is not nil.
+func (_c *AuditEntryCreate) SetNillableTargetType(v *string) *AuditEntryCreate {
+	if v != nil {
+		_c.SetTargetType(*v)
+	}
+	return _c
+}
+
+// SetTargetID sets the "target_id" field.
+func (_c *AuditEntryCreate) SetTargetID(v string) *AuditEntryCreate {
+	_c.mutation.SetTargetID(v)
+	return _c
+}
+
+// SetNillableTargetID sets the "target_id" field if the given value is not nil.
+func (_c *AuditEntryCreate) SetNillableTargetID(v *string) *AuditEntryCreate {
+	if v != nil {
+		_c.SetTargetID(*v)
+	}
+	return _c
+}
+
 // SetSourceIP sets the "source_ip" field.
 func (_c *AuditEntryCreate) SetSourceIP(v string) *AuditEntryCreate {
 	_c.mutation.SetSourceIP(v)
@@ -62,6 +146,62 @@ func (_c *AuditEntryCreate) SetSourceIP(v string) *AuditEntryCreate {
 func (_c *AuditEntryCreate) SetNillableSourceIP(v *string) *AuditEntryCreate {
 	if v != nil {
 		_c.SetSourceIP(*v)
+	}
+	return _c
+}
+
+// SetUserAgent sets the "user_agent" field.
+func (_c *AuditEntryCreate) SetUserAgent(v string) *AuditEntryCreate {
+	_c.mutation.SetUserAgent(v)
+	return _c
+}
+
+// SetNillableUserAgent sets the "user_agent" field if the given value is not nil.
+func (_c *AuditEntryCreate) SetNillableUserAgent(v *string) *AuditEntryCreate {
+	if v != nil {
+		_c.SetUserAgent(*v)
+	}
+	return _c
+}
+
+// SetOutcome sets the "outcome" field.
+func (_c *AuditEntryCreate) SetOutcome(v string) *AuditEntryCreate {
+	_c.mutation.SetOutcome(v)
+	return _c
+}
+
+// SetNillableOutcome sets the "outcome" field if the given value is not nil.
+func (_c *AuditEntryCreate) SetNillableOutcome(v *string) *AuditEntryCreate {
+	if v != nil {
+		_c.SetOutcome(*v)
+	}
+	return _c
+}
+
+// SetSummary sets the "summary" field.
+func (_c *AuditEntryCreate) SetSummary(v string) *AuditEntryCreate {
+	_c.mutation.SetSummary(v)
+	return _c
+}
+
+// SetNillableSummary sets the "summary" field if the given value is not nil.
+func (_c *AuditEntryCreate) SetNillableSummary(v *string) *AuditEntryCreate {
+	if v != nil {
+		_c.SetSummary(*v)
+	}
+	return _c
+}
+
+// SetMetadata sets the "metadata" field.
+func (_c *AuditEntryCreate) SetMetadata(v string) *AuditEntryCreate {
+	_c.mutation.SetMetadata(v)
+	return _c
+}
+
+// SetNillableMetadata sets the "metadata" field if the given value is not nil.
+func (_c *AuditEntryCreate) SetNillableMetadata(v *string) *AuditEntryCreate {
+	if v != nil {
+		_c.SetMetadata(*v)
 	}
 	return _c
 }
@@ -101,13 +241,53 @@ func (_c *AuditEntryCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *AuditEntryCreate) defaults() {
+	if _, ok := _c.mutation.ActorUserID(); !ok {
+		v := auditentry.DefaultActorUserID
+		_c.mutation.SetActorUserID(v)
+	}
+	if _, ok := _c.mutation.ActorType(); !ok {
+		v := auditentry.DefaultActorType
+		_c.mutation.SetActorType(v)
+	}
+	if _, ok := _c.mutation.ActorRole(); !ok {
+		v := auditentry.DefaultActorRole
+		_c.mutation.SetActorRole(v)
+	}
+	if _, ok := _c.mutation.AuthMethod(); !ok {
+		v := auditentry.DefaultAuthMethod
+		_c.mutation.SetAuthMethod(v)
+	}
 	if _, ok := _c.mutation.Target(); !ok {
 		v := auditentry.DefaultTarget
 		_c.mutation.SetTarget(v)
 	}
+	if _, ok := _c.mutation.TargetType(); !ok {
+		v := auditentry.DefaultTargetType
+		_c.mutation.SetTargetType(v)
+	}
+	if _, ok := _c.mutation.TargetID(); !ok {
+		v := auditentry.DefaultTargetID
+		_c.mutation.SetTargetID(v)
+	}
 	if _, ok := _c.mutation.SourceIP(); !ok {
 		v := auditentry.DefaultSourceIP
 		_c.mutation.SetSourceIP(v)
+	}
+	if _, ok := _c.mutation.UserAgent(); !ok {
+		v := auditentry.DefaultUserAgent
+		_c.mutation.SetUserAgent(v)
+	}
+	if _, ok := _c.mutation.Outcome(); !ok {
+		v := auditentry.DefaultOutcome
+		_c.mutation.SetOutcome(v)
+	}
+	if _, ok := _c.mutation.Summary(); !ok {
+		v := auditentry.DefaultSummary
+		_c.mutation.SetSummary(v)
+	}
+	if _, ok := _c.mutation.Metadata(); !ok {
+		v := auditentry.DefaultMetadata
+		_c.mutation.SetMetadata(v)
 	}
 }
 
@@ -174,6 +354,22 @@ func (_c *AuditEntryCreate) createSpec() (*AuditEntry, *sqlgraph.CreateSpec) {
 		_spec.SetField(auditentry.FieldActorUsername, field.TypeString, value)
 		_node.ActorUsername = value
 	}
+	if value, ok := _c.mutation.ActorUserID(); ok {
+		_spec.SetField(auditentry.FieldActorUserID, field.TypeInt, value)
+		_node.ActorUserID = value
+	}
+	if value, ok := _c.mutation.ActorType(); ok {
+		_spec.SetField(auditentry.FieldActorType, field.TypeString, value)
+		_node.ActorType = value
+	}
+	if value, ok := _c.mutation.ActorRole(); ok {
+		_spec.SetField(auditentry.FieldActorRole, field.TypeString, value)
+		_node.ActorRole = value
+	}
+	if value, ok := _c.mutation.AuthMethod(); ok {
+		_spec.SetField(auditentry.FieldAuthMethod, field.TypeString, value)
+		_node.AuthMethod = value
+	}
 	if value, ok := _c.mutation.Action(); ok {
 		_spec.SetField(auditentry.FieldAction, field.TypeString, value)
 		_node.Action = value
@@ -182,9 +378,33 @@ func (_c *AuditEntryCreate) createSpec() (*AuditEntry, *sqlgraph.CreateSpec) {
 		_spec.SetField(auditentry.FieldTarget, field.TypeString, value)
 		_node.Target = value
 	}
+	if value, ok := _c.mutation.TargetType(); ok {
+		_spec.SetField(auditentry.FieldTargetType, field.TypeString, value)
+		_node.TargetType = value
+	}
+	if value, ok := _c.mutation.TargetID(); ok {
+		_spec.SetField(auditentry.FieldTargetID, field.TypeString, value)
+		_node.TargetID = value
+	}
 	if value, ok := _c.mutation.SourceIP(); ok {
 		_spec.SetField(auditentry.FieldSourceIP, field.TypeString, value)
 		_node.SourceIP = value
+	}
+	if value, ok := _c.mutation.UserAgent(); ok {
+		_spec.SetField(auditentry.FieldUserAgent, field.TypeString, value)
+		_node.UserAgent = value
+	}
+	if value, ok := _c.mutation.Outcome(); ok {
+		_spec.SetField(auditentry.FieldOutcome, field.TypeString, value)
+		_node.Outcome = value
+	}
+	if value, ok := _c.mutation.Summary(); ok {
+		_spec.SetField(auditentry.FieldSummary, field.TypeString, value)
+		_node.Summary = value
+	}
+	if value, ok := _c.mutation.Metadata(); ok {
+		_spec.SetField(auditentry.FieldMetadata, field.TypeString, value)
+		_node.Metadata = value
 	}
 	return _node, _spec
 }

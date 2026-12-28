@@ -272,6 +272,7 @@ func (h *Handler) createShareLink(w http.ResponseWriter, r *http.Request, kind s
 
 	link := h.absoluteShareURL(r, token)
 	expires := longDate(h.cfg.DateVariant, now.Add(ttl))
+	h.auditOp(r, "share_link.create", kind, id, fmt.Sprintf("%s created %s share link for #%d", auditActorLabel(r), kind, id), map[string]any{"kind": kind, "target_id": id, "ttl_hours": int(ttl.Hours())})
 
 	if isHTMX(r) {
 		h.renderShareSnippet(w, map[string]any{

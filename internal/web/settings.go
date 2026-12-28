@@ -133,6 +133,7 @@ func (h *Handler) settingsEinkToggle(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	h.auditOp(r, "settings.eink_toggle", "user", u.ID, fmt.Sprintf("%s set e-ink mode to %t", auditActorLabel(r), newVal), map[string]any{"enabled": newVal})
 	w.Header().Set("Content-Type", "application/json")
 	if err := json.NewEncoder(w).Encode(map[string]bool{"eink_mode": newVal}); err != nil {
 		slog.Error("encode response", "error", err)
@@ -190,7 +191,7 @@ func (h *Handler) settingsBackupRun(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	slog.Info("manual backup completed", "dir", h.cfg.BackupDir)
-	h.auditRecord(r, "backup.run", h.cfg.BackupDir)
+	h.auditOp(r, "backup.run", "backup", "", auditActorLabel(r)+" ran a manual backup", nil)
 	if _, err := w.Write([]byte(`<div class="alert alert-success">Backup completed successfully!</div>`)); err != nil {
 		slog.Error("write response", "error", err)
 	}
@@ -257,9 +258,11 @@ func (h *Handler) testNotification(w http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		slog.Error("test notification failed", "source", "settings", "channel", channel, "error", err)
+		h.auditFailure(r, "notification.test", "channel", channel, fmt.Sprintf("%s sent a test %s notification (failed)", auditActorLabel(r), channel), map[string]any{"channel": channel})
 		http.Error(w, "Failed to send test notification", http.StatusInternalServerError)
 		return
 	}
+	h.auditOp(r, "notification.test", "channel", channel, fmt.Sprintf("%s sent a test %s notification", auditActorLabel(r), channel), map[string]any{"channel": channel})
 
 	slog.Info("test notification sent", "source", "settings", "channel", channel)
 	if _, err := w.Write([]byte("✅ Test sent!")); err != nil {
@@ -285,6 +288,7 @@ func (h *Handler) setLogLevel(w http.ResponseWriter, r *http.Request) {
 	prev := logstore.LevelName(h.logStore.Level())
 	h.logStore.SetLevel(level)
 
+	h.auditOp(r, "settings.log_level", "config", "log_level", fmt.Sprintf("%s changed log level from %s to %s", auditActorLabel(r), prev, req.Level), map[string]any{"from": prev, "to": req.Level})
 	slog.Info("log level changed", "from", prev, "to", req.Level)
 
 	w.Header().Set("Content-Type", "application/json")

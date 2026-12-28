@@ -47,6 +47,7 @@ func (h *Handler) settingsCarddavSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.auditOp(r, "config.save", "config", "carddav", auditActorLabel(r)+" updated CardDAV settings", map[string]any{"section": "carddav"})
 	toastHeader(w, "CardDAV settings saved", "success")
 	w.Header().Set("HX-Refresh", "true")
 	w.WriteHeader(http.StatusOK)
@@ -75,6 +76,7 @@ func (h *Handler) settingsCarddavSync(w http.ResponseWriter, r *http.Request) {
 		if errs == nil {
 			errs = []string{}
 		}
+		h.auditOp(r, "carddav.sync", "carddav", "", fmt.Sprintf("%s ran CardDAV sync", auditActorLabel(r)), map[string]any{"pulled": pulled, "pushed": pushed, "errors": len(errs)})
 		writeAPIJSON(w, http.StatusOK, map[string]any{"pulled": pulled, "pushed": pushed, "errors": errs})
 		return
 	}
@@ -108,6 +110,7 @@ func (h *Handler) settingsCarddavSync(w http.ResponseWriter, r *http.Request) {
 		b.WriteString(`</ul>`)
 	}
 	b.WriteString(`</div>`)
+	h.auditOp(r, "carddav.sync", "carddav", "", fmt.Sprintf("%s ran CardDAV sync", auditActorLabel(r)), map[string]any{"pulled": res.PulledCreated + res.PulledUpdated, "pushed": res.PushedCreated + res.PushedUpdated, "errors": len(res.Errors)})
 	if _, err := w.Write([]byte(b.String())); err != nil {
 		slog.Error("write response", "error", err)
 	}

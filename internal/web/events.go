@@ -2,6 +2,7 @@ package web
 
 import (
 	"fmt"
+	"github.com/datey/datey/internal/auditlog"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -108,6 +109,9 @@ func (h *Handler) createEvent(w http.ResponseWriter, r *http.Request) {
 	if personName == "" {
 		title = validated.Type
 	}
+	if created != nil {
+		h.auditOp(r, "event.create", "event", created.ID, fmt.Sprintf("%s created %s event #%d for person #%d", auditActorLabel(r), validated.Type, created.ID, id), map[string]any{"person_id": id, "type": validated.Type, "date": validated.Date.Format("2006-01-02")})
+	}
 	h.notifyNewItem(r, "event", title,
 		formatNewItemMessage(locale, "notifications.new_event_added", "New event added: %s", title),
 		fmt.Sprintf("/people/%d", id))
@@ -128,7 +132,7 @@ func (h *Handler) deleteEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.auditRecord(r, "event.delete", strconv.Itoa(id))
+	h.auditEvent(r, auditlog.Event{Action: "event.delete", TargetType: "event", TargetID: strconv.Itoa(id), Target: strconv.Itoa(id), Summary: fmt.Sprintf("%s deleted event #%d", auditActorLabel(r), id)})
 	toastHeader(w, "Event deleted", "success")
 	w.Header().Set("HX-Refresh", "true")
 	w.WriteHeader(http.StatusOK)

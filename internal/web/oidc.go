@@ -5,9 +5,11 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"github.com/datey/datey/internal/auditlog"
 	"log/slog"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -191,7 +193,7 @@ func (h *Handler) oidcCallback(w http.ResponseWriter, r *http.Request) {
 	}
 	mobile := oidcIsMobile(r)
 	fail := func(reason string) {
-		h.auditRecord(r, "auth.login_failure", "oidc")
+		h.auditEvent(r, auditlog.Event{ActorUsername: "oidc", ActorType: "anonymous", AuthMethod: "oidc", Action: "auth.login_failure", TargetType: "user", Target: "oidc", Outcome: "failure", Summary: "OIDC login failed", Metadata: map[string]any{"reason": reason}})
 		slog.Warn("oidc: login rejected", "reason", reason)
 		oidcClearCookie(w, oidcStateCookie)
 		oidcClearCookie(w, oidcNonceCookie)
@@ -294,6 +296,7 @@ func (h *Handler) oidcCallback(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, mobileAuthCallbackURL+"?error="+url.QueryEscape("could not create sign-in code"), http.StatusFound)
 			return
 		}
+		h.auditEvent(r, auditlog.Event{ActorID: u.ID, ActorUsername: u.Username, ActorRole: string(u.Role), ActorType: auditActorTypeForRole(u.Role), AuthMethod: "oidc", Action: "auth.mobile_code", TargetType: "user", TargetID: strconv.Itoa(u.ID), Target: u.Username, Outcome: "success", Summary: auditActorLabelName(u.Username) + " completed OIDC login for mobile handoff"})
 		http.Redirect(w, r, mobileAuthCallbackURL+"?code="+url.QueryEscape(code), http.StatusFound)
 		return
 	}
@@ -305,7 +308,7 @@ func (h *Handler) oidcCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.sessions.SetCookie(w, raw, oidcSecure(r))
-	h.auditRecord(r, "auth.login_success", u.Username)
+	h.auditEvent(r, auditlog.Event{ActorID: u.ID, ActorUsername: u.Username, ActorRole: string(u.Role), ActorType: auditActorTypeForRole(u.Role), AuthMethod: "oidc", Action: "auth.login_success", TargetType: "user", TargetID: strconv.Itoa(u.ID), Target: u.Username, Outcome: "success", Summary: auditActorLabelName(u.Username) + " logged in with OIDC"})
 	dest := "/"
 	if c, err := r.Cookie(oidcNextCookie); err == nil && c.Value != "" {
 		if decoded, err := url.QueryUnescape(c.Value); err == nil {
@@ -355,7 +358,7 @@ func (h *Handler) oidcFindOrProvision(r *http.Request, claims *oidcClaims) (*ent
 	if err != nil {
 		return nil, fmt.Errorf("create oidc user: %w", err)
 	}
-	h.auditRecord(r, "user.create", username)
+	h.auditEvent(r, auditlog.Event{ActorID: u.ID, ActorUsername: username, ActorRole: string(u.Role), ActorType: auditActorTypeForRole(u.Role), AuthMethod: "oidc", Action: "user.create", TargetType: "user", TargetID: strconv.Itoa(u.ID), Target: username, Outcome: "success", Summary: "OIDC provisioned user " + username})
 	return u, nil
 }
 
@@ -405,7 +408,11 @@ func (h *Handler) oidcLogout(w http.ResponseWriter, r *http.Request) {
 			slog.Warn("oidc logout: delete session", "error", err)
 		}
 	}
-	h.auditRecord(r, "auth.logout", actor)
+	var oidcLogoutID int
+	if u := UserFromContext(r.Context()); u != nil {
+		oidcLogoutID = u.ID
+	}
+	h.auditEvent(r, auditlog.Event{ActorID: oidcLogoutID, ActorUsername: actor, ActorType: "user", AuthMethod: "oidc", Action: "auth.logout", TargetType: "user", Target: actor, Outcome: "success", Summary: auditActorLabelName(actor) + " logged out"})
 	session.ClearCookie(w)
 
 	if h.oidcEnabled() {

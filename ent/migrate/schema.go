@@ -142,9 +142,19 @@ var (
 		{Name: "id", Type: field.TypeInt, Increment: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "actor_username", Type: field.TypeString},
+		{Name: "actor_user_id", Type: field.TypeInt, Nullable: true, Default: 0},
+		{Name: "actor_type", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "actor_role", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "auth_method", Type: field.TypeString, Nullable: true, Default: ""},
 		{Name: "action", Type: field.TypeString},
 		{Name: "target", Type: field.TypeString, Default: ""},
+		{Name: "target_type", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "target_id", Type: field.TypeString, Nullable: true, Default: ""},
 		{Name: "source_ip", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "user_agent", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "outcome", Type: field.TypeString, Nullable: true, Default: "success"},
+		{Name: "summary", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "metadata", Type: field.TypeString, Nullable: true, Size: 2147483647, Default: ""},
 	}
 	// AuditEntriesTable holds the schema information for the "audit_entries" table.
 	AuditEntriesTable = &schema.Table{
@@ -160,7 +170,27 @@ var (
 			{
 				Name:    "auditentry_action",
 				Unique:  false,
+				Columns: []*schema.Column{AuditEntriesColumns[7]},
+			},
+			{
+				Name:    "auditentry_actor_username",
+				Unique:  false,
+				Columns: []*schema.Column{AuditEntriesColumns[2]},
+			},
+			{
+				Name:    "auditentry_actor_user_id",
+				Unique:  false,
 				Columns: []*schema.Column{AuditEntriesColumns[3]},
+			},
+			{
+				Name:    "auditentry_target_type_target_id",
+				Unique:  false,
+				Columns: []*schema.Column{AuditEntriesColumns[9], AuditEntriesColumns[10]},
+			},
+			{
+				Name:    "auditentry_source_ip",
+				Unique:  false,
+				Columns: []*schema.Column{AuditEntriesColumns[11]},
 			},
 		},
 	}

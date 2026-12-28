@@ -2,6 +2,7 @@ package web
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -52,6 +53,7 @@ func (h *Handler) createGiftIdea(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		}
+		h.auditOp(r, "gift_idea.create", "gift_idea", g.ID, fmt.Sprintf("%s created gift idea #%d for person #%d", auditActorLabel(r), g.ID, personID), map[string]any{"person_id": personID, "title": g.Title, "status": string(g.Status), "has_url": g.URL != "", "has_price": g.PriceCents != nil})
 		writeAPIJSON(w, http.StatusCreated, GiftIdeaDTO{ID: g.ID, Title: g.Title, Notes: g.Notes, PriceCents: g.PriceCents, URL: g.URL, Status: string(g.Status), CreatedAt: g.CreatedAt.Format(time.RFC3339), UpdatedAt: g.UpdatedAt.Format(time.RFC3339)})
 		return
 	}
@@ -81,10 +83,12 @@ func (h *Handler) createGiftIdea(w http.ResponseWriter, r *http.Request) {
 		}
 		priceCents = &p
 	}
-	if _, err := h.giftIdeas.Create(r.Context(), personID, title, notes, priceCents, urlStr); err != nil {
+	g, err := h.giftIdeas.Create(r.Context(), personID, title, notes, priceCents, urlStr)
+	if err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
+	h.auditOp(r, "gift_idea.create", "gift_idea", g.ID, fmt.Sprintf("%s created gift idea #%d for person #%d", auditActorLabel(r), g.ID, personID), map[string]any{"person_id": personID, "title": g.Title, "status": string(g.Status), "has_url": urlStr != "", "has_price": priceCents != nil})
 	http.Redirect(w, r, "/people/"+strconv.Itoa(personID)+"?success=Gift+idea+added", http.StatusSeeOther)
 }
 
@@ -114,6 +118,7 @@ func (h *Handler) updateGiftIdeaStatus(w http.ResponseWriter, r *http.Request) {
 			writeAPIError(w, http.StatusInternalServerError, "internal", "failed")
 			return
 		}
+		h.auditOp(r, "gift_idea.status", "gift_idea", updated.ID, fmt.Sprintf("%s set gift idea #%d status to %s", auditActorLabel(r), updated.ID, updated.Status), map[string]any{"person_id": personID, "status": string(updated.Status)})
 		writeAPIJSON(w, http.StatusOK, GiftIdeaDTO{ID: updated.ID, Title: updated.Title, Notes: updated.Notes, PriceCents: updated.PriceCents, URL: updated.URL, Status: string(updated.Status), CreatedAt: updated.CreatedAt.Format(time.RFC3339), UpdatedAt: updated.UpdatedAt.Format(time.RFC3339)})
 		return
 	}
@@ -131,6 +136,7 @@ func (h *Handler) updateGiftIdeaStatus(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
+	h.auditOp(r, "gift_idea.status", "gift_idea", giftID, fmt.Sprintf("%s set gift idea #%d status to %s", auditActorLabel(r), giftID, status), map[string]any{"person_id": personID, "status": string(status)})
 	http.Redirect(w, r, "/people/"+strconv.Itoa(personID)+"?success=Gift+status+updated", http.StatusSeeOther)
 }
 
@@ -196,6 +202,7 @@ func (h *Handler) updateGiftIdea(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, http.StatusInternalServerError, "internal", "failed")
 		return
 	}
+	h.auditOp(r, "gift_idea.update", "gift_idea", updated.ID, fmt.Sprintf("%s updated gift idea #%d", auditActorLabel(r), updated.ID), map[string]any{"person_id": personID, "title": updated.Title, "status": string(updated.Status), "has_url": updated.URL != "", "has_price": updated.PriceCents != nil})
 	writeAPIJSON(w, http.StatusOK, GiftIdeaDTO{ID: updated.ID, Title: updated.Title, Notes: updated.Notes, PriceCents: updated.PriceCents, URL: updated.URL, Status: string(updated.Status), CreatedAt: updated.CreatedAt.Format(time.RFC3339), UpdatedAt: updated.UpdatedAt.Format(time.RFC3339)})
 }
 
@@ -215,6 +222,7 @@ func (h *Handler) deleteGiftIdea(w http.ResponseWriter, r *http.Request) {
 			writeAPIError(w, http.StatusInternalServerError, "internal", "failed")
 			return
 		}
+		h.auditOp(r, "gift_idea.delete", "gift_idea", giftID, fmt.Sprintf("%s deleted gift idea #%d", auditActorLabel(r), giftID), map[string]any{"person_id": personID})
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
@@ -222,5 +230,6 @@ func (h *Handler) deleteGiftIdea(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
+	h.auditOp(r, "gift_idea.delete", "gift_idea", giftID, fmt.Sprintf("%s deleted gift idea #%d", auditActorLabel(r), giftID), map[string]any{"person_id": personID})
 	http.Redirect(w, r, "/people/"+strconv.Itoa(personID)+"?success=Gift+idea+deleted", http.StatusSeeOther)
 }

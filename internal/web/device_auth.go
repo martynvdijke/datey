@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/datey/datey/internal/auditlog"
 	"io"
 	"log/slog"
 	"math/big"
@@ -371,6 +372,7 @@ func (h *Handler) deviceStart(w http.ResponseWriter, r *http.Request) {
 	}
 
 	verificationURI := h.deviceVerificationURI(r)
+	h.auditEvent(r, auditlog.Event{ActorUsername: "anonymous", ActorType: "anonymous", AuthMethod: "device", Action: "device.auth.start", TargetType: "device", Outcome: "success", Summary: "device pairing started", Metadata: map[string]any{"device_name": deviceName, "ip": ip}})
 	writeAPIJSON(w, http.StatusOK, deviceStartResponse{
 		DeviceCode:              deviceCode,
 		UserCode:                userCode,
@@ -543,7 +545,7 @@ func (h *Handler) devicePoll(w http.ResponseWriter, r *http.Request) {
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   60 * 60 * 24 * 30,
 	})
-	h.auditRecord(r, "auth.login_success", u.Username)
+	h.auditEvent(r, auditlog.Event{ActorID: u.ID, ActorUsername: u.Username, ActorRole: string(u.Role), ActorType: auditActorTypeForRole(u.Role), AuthMethod: "device", Action: "auth.login_success", TargetType: "device", TargetID: strconv.Itoa(u.ID), Target: u.Username, Outcome: "success", Summary: auditActorLabelName(u.Username) + " signed in via device pairing"})
 	cleanupDeviceAuthorizations(ctx, conn, now, hash)
 
 	email := ""
@@ -838,6 +840,7 @@ func (h *Handler) deviceApprove(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.deviceApproveLimiter.reset(key)
+	h.auditEvent(r, auditlog.Event{Action: "device.auth.approve", TargetType: "device", Target: strconv.Itoa(u.ID), Outcome: "success", Summary: auditActorLabelName(u.Username) + " approved a device pairing"})
 	http.Redirect(w, r, "/auth/device?code="+url.QueryEscape(code)+"&status=approved", http.StatusSeeOther)
 }
 
@@ -879,5 +882,6 @@ func (h *Handler) deviceDeny(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
+	h.auditEvent(r, auditlog.Event{Action: "device.auth.deny", TargetType: "device", Target: strconv.Itoa(u.ID), Outcome: "success", Summary: auditActorLabelName(u.Username) + " denied a device pairing"})
 	http.Redirect(w, r, "/auth/device?code="+url.QueryEscape(code)+"&status=denied", http.StatusSeeOther)
 }
