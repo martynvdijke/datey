@@ -79,13 +79,6 @@ type auditRecorder interface {
 	RecordEvent(r *http.Request, ev auditlog.Event)
 }
 
-func (h *Handler) auditRecord(r *http.Request, action, target string) {
-	h.markAudited(r)
-	if h.audit != nil {
-		h.audit.Record(r, action, target)
-	}
-}
-
 func (h *Handler) SetAuditRecorder(a auditRecorder) { h.audit = a }
 
 func NewHandler(cfg *config.Config, client *ent.Client, notifReg *notifier.Registry, logStore *logstore.Store) *Handler {

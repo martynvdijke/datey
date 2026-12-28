@@ -67,11 +67,6 @@ func (h *Handler) auditOutcome(r *http.Request, outcome, action, targetType stri
 	})
 }
 
-// auditDenied records an attempted but rejected operation.
-func (h *Handler) auditDenied(r *http.Request, action, targetType string, targetID any, summary string, meta map[string]any) {
-	h.auditOutcome(r, "denied", action, targetType, targetID, summary, meta)
-}
-
 // auditFailure records a failed operation (validation, upstream error, etc).
 func (h *Handler) auditFailure(r *http.Request, action, targetType string, targetID any, summary string, meta map[string]any) {
 	h.auditOutcome(r, "failure", action, targetType, targetID, summary, meta)

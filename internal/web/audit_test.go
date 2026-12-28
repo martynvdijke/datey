@@ -296,8 +296,6 @@ func TestAuditFailureInjection_DoesNotBreakMutation(t *testing.T) {
 	}
 }
 
-type testUserCtxKey struct{}
-
 func withUserCtx(req *http.Request, u *ent.User) *http.Request {
 	req = req.WithContext(context.WithValue(req.Context(), userContextKey, u))
 	req = req.WithContext(context.WithValue(req.Context(), "user", u)) //nolint:staticcheck
