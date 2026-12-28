@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/datey/datey/internal/auditlog"
 	"github.com/datey/datey/internal/i18n"
 	"github.com/datey/datey/internal/reminderaction"
 	"github.com/datey/datey/internal/repository"
@@ -102,6 +103,8 @@ func (h *Handler) handleReminderActionSubmit(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
+	kind := action.Kind()
+	h.auditEvent(r, auditlog.Event{ActorID: action.UserID(), ActorUsername: "reminder_recipient", ActorType: "anonymous", AuthMethod: "guest", Action: "reminder." + kind, TargetType: "event", TargetID: strconv.Itoa(action.EventID()), Outcome: "success", Summary: "reminder recipient performed " + kind + " for event #" + strconv.Itoa(action.EventID()), Metadata: map[string]any{"kind": kind, "days": days, "event_id": action.EventID()}})
 	h.render(w, r, "action_confirm.html", map[string]any{
 		"Title":    i18n.T(localeFromRequest(r), "reminder_action.done_title"),
 		"Kind":     action.Kind(),

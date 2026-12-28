@@ -1,6 +1,7 @@
 package web
 
 import (
+	"fmt"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -104,7 +105,7 @@ func (h *Handler) apiTokenCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.auditRecord(r, "apitoken.create", name)
+	h.auditOp(r, "api_token.create", "api_token", name, fmt.Sprintf("%s created API token %q", auditActorLabel(r), name), map[string]any{"name": name, "has_expiry": expiresAt != nil})
 	h.renderApiTokensPage(w, r, &raw, "")
 }
 
@@ -123,7 +124,7 @@ func (h *Handler) apiTokenRevoke(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.auditRecord(r, "apitoken.revoke", strconv.Itoa(id))
+	h.auditOp(r, "api_token.revoke", "api_token", id, fmt.Sprintf("%s revoked API token #%d", auditActorLabel(r), id), nil)
 	http.Redirect(w, r, "/settings/api-tokens", http.StatusSeeOther)
 }
 
@@ -143,6 +144,6 @@ func (h *Handler) apiTokenRotate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.auditRecord(r, "apitoken.rotate", strconv.Itoa(id))
+	h.auditOp(r, "api_token.rotate", "api_token", id, fmt.Sprintf("%s rotated API token #%d", auditActorLabel(r), id), nil)
 	h.renderApiTokensPage(w, r, &raw, "")
 }

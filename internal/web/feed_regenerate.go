@@ -3,6 +3,7 @@ package web
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"fmt"
 	"net/http"
 )
 
@@ -35,7 +36,7 @@ func (h *Handler) regenerateFeedKey(kind string, auditAction string) http.Handle
 			h.cfg.TRMNLKey = key
 			_ = h.settingsStore.SetFeedKey(ctx, "trmnl", key)
 		}
-		h.auditRecord(r, auditAction, "")
+		h.auditOp(r, auditAction, "feed_key", kind, fmt.Sprintf("%s regenerated the %s feed key", auditActorLabel(r), kind), map[string]any{"kind": kind})
 		http.Redirect(w, r, "/settings/config?success=Feed+key+regenerated", http.StatusSeeOther)
 	}
 }

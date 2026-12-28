@@ -87,6 +87,7 @@ func (h *Handler) testConfig(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.auditOutcome(r, auditOutcomeForStatus(boolToStatus(ok)), "config.test", "config", section, fmt.Sprintf("%s tested %s configuration", auditActorLabel(r), section), map[string]any{"section": section, "ok": ok})
 	writeTestResult(w, ok, msg)
 }
 
@@ -115,10 +116,18 @@ func (h *Handler) testCarddavConnection(w http.ResponseWriter, r *http.Request) 
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
 	ok, msg := h.testCardDAV(ctx, &tmp, r.PostForm)
+	h.auditOutcome(r, auditOutcomeForStatus(boolToStatus(ok)), "config.test", "config", "carddav", fmt.Sprintf("%s tested CardDAV configuration", auditActorLabel(r)), map[string]any{"section": "carddav", "ok": ok})
 	writeTestResult(w, ok, msg)
 }
 
 // helpers
+
+func boolToStatus(ok bool) int {
+	if ok {
+		return http.StatusOK
+	}
+	return http.StatusUnprocessableEntity
+}
 
 func writeTestResult(w http.ResponseWriter, ok bool, msg string) {
 	cls := "alert-success"

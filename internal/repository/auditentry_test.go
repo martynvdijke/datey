@@ -192,3 +192,53 @@ func TestAuditEntryPruneToCap(t *testing.T) {
 		t.Errorf("expected 0 deleted when under cap, got %d", n)
 	}
 }
+
+func TestAuditEntryFilterExtendedFields(t *testing.T) {
+	repo, _ := newTestAuditRepo(t)
+	ctx := context.Background()
+	now := time.Now()
+	_, _ = repo.Append(ctx, &ent.AuditEntry{
+		CreatedAt: now, ActorUsername: "alice", ActorUserID: 1, Action: "gift_idea.create",
+		TargetType: "gift_idea", TargetID: "10", Target: "10", SourceIP: "1.2.3.4",
+		Outcome: "success", AuthMethod: "session", UserAgent: "UA/1", Summary: "created", Metadata: `{"title":"x"}`,
+	})
+	_, _ = repo.Append(ctx, &ent.AuditEntry{
+		CreatedAt: now.Add(time.Second), ActorUsername: "bob", ActorUserID: 2, Action: "gift_idea.create",
+		TargetType: "gift_idea", TargetID: "11", Target: "11", SourceIP: "5.6.7.8", Outcome: "failure",
+	})
+
+	cases := []struct {
+		name string
+		f    AuditFilter
+		want int
+	}{
+		{"target_type", AuditFilter{TargetType: "gift_idea"}, 2},
+		{"target_id", AuditFilter{TargetID: "10"}, 1},
+		{"actor_id", AuditFilter{ActorID: 2}, 1},
+		{"ip", AuditFilter{SourceIP: "1.2.3.4"}, 1},
+		{"outcome", AuditFilter{Outcome: "failure"}, 1},
+		{"combined", AuditFilter{TargetType: "gift_idea", Outcome: "success", SourceIP: "1.2.3.4"}, 1},
+		{"none", AuditFilter{TargetType: "person"}, 0},
+	}
+	for _, tc := range cases {
+		list, err := repo.List(ctx, tc.f)
+		if err != nil {
+			t.Fatalf("%s List: %v", tc.name, err)
+		}
+		if len(list) != tc.want {
+			t.Errorf("%s: got %d entries, want %d", tc.name, len(list), tc.want)
+		}
+		count, err := repo.Count(ctx, tc.f)
+		if err != nil {
+			t.Fatalf("%s Count: %v", tc.name, err)
+		}
+		if count != tc.want {
+			t.Errorf("%s: Count = %d, want %d", tc.name, count, tc.want)
+		}
+	}
+
+	list, _ := repo.List(ctx, AuditFilter{TargetID: "10"})
+	if len(list) != 1 || list[0].ActorUserID != 1 || list[0].Outcome != "success" || list[0].Metadata != `{"title":"x"}` || list[0].UserAgent != "UA/1" || list[0].AuthMethod != "session" {
+		t.Errorf("extended fields not persisted: %+v", list)
+	}
+}

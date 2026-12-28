@@ -2,6 +2,7 @@ package web
 
 import (
 	"fmt"
+	"github.com/datey/datey/internal/auditlog"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -71,12 +72,13 @@ func (h *Handler) createGroup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err := h.groups.Create(r.Context(), name, description)
+	g, err := h.groups.Create(r.Context(), name, description)
 	if err != nil {
 		slog.Error("create group", "error", err)
 		h.renderError(w, r, http.StatusInternalServerError)
 		return
 	}
+	h.auditOp(r, "group.create", "group", g.ID, fmt.Sprintf("%s created group #%d (%s)", auditActorLabel(r), g.ID, name), map[string]any{"name": name})
 
 	http.Redirect(w, r, "/groups?success=Group+created", http.StatusSeeOther)
 }
@@ -94,7 +96,7 @@ func (h *Handler) deleteGroup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.auditRecord(r, "group.delete", strconv.Itoa(id))
+	h.auditEvent(r, auditlog.Event{Action: "group.delete", TargetType: "group", TargetID: strconv.Itoa(id), Target: strconv.Itoa(id), Summary: fmt.Sprintf("%s deleted group #%d", auditActorLabel(r), id)})
 	if isHTMX(r) {
 		toastHeader(w, "Group deleted", "success")
 		w.Header().Set("HX-Refresh", "true")
@@ -257,6 +259,7 @@ func (h *Handler) setGroupMembers(w http.ResponseWriter, r *http.Request) {
 		h.renderError(w, r, http.StatusInternalServerError)
 		return
 	}
+	h.auditOp(r, "group.members.set", "group", id, fmt.Sprintf("%s set members of group #%d (%d members)", auditActorLabel(r), id, len(ids)), map[string]any{"member_ids": ids})
 	http.Redirect(w, r, fmt.Sprintf("/groups/%d?success=Members+updated", id), http.StatusSeeOther)
 }
 
@@ -276,6 +279,7 @@ func (h *Handler) addGroupMember(w http.ResponseWriter, r *http.Request) {
 		h.renderError(w, r, http.StatusInternalServerError)
 		return
 	}
+	h.auditOp(r, "group.member.add", "group", id, fmt.Sprintf("%s added person #%d to group #%d", auditActorLabel(r), personID, id), map[string]any{"person_id": personID})
 	http.Redirect(w, r, fmt.Sprintf("/groups/%d?success=Member+added", id), http.StatusSeeOther)
 }
 
@@ -295,6 +299,7 @@ func (h *Handler) removeGroupMember(w http.ResponseWriter, r *http.Request) {
 		h.renderError(w, r, http.StatusInternalServerError)
 		return
 	}
+	h.auditOp(r, "group.member.remove", "group", id, fmt.Sprintf("%s removed person #%d from group #%d", auditActorLabel(r), personID, id), map[string]any{"person_id": personID})
 	if isHTMX(r) {
 		toastHeader(w, "Member removed", "success")
 		w.Header().Set("HX-Refresh", "true")
@@ -366,11 +371,15 @@ func (h *Handler) createGroupEvent(w http.ResponseWriter, r *http.Request) {
 	}
 
 	schedule := repository.NewEventSchedule(validated.Frequency, validated.Interval, validated.EndDate, validated.OccurrenceCount)
-	if _, err := h.events.CreateForGroupWithSchedule(r.Context(), id, validated.Type, validated.Date, in.Description, validated.CalendarSystem, validated.StoredMonth, validated.LunarDay, validated.StoredLeap, schedule); err != nil {
+	created, err := h.events.CreateForGroupWithSchedule(r.Context(), id, validated.Type, validated.Date, in.Description, validated.CalendarSystem, validated.StoredMonth, validated.LunarDay, validated.StoredLeap, schedule)
+	if err != nil {
 		slog.Info("create group event validation failed", "error", err)
 		errors["lunar_month"] = err.Error()
 		h.renderGroupEventForm(w, r, g, errors, eventFormDataFromInput(in))
 		return
+	}
+	if created != nil {
+		h.auditOp(r, "event.create", "event", created.ID, fmt.Sprintf("%s created %s event #%d for group #%d", auditActorLabel(r), validated.Type, created.ID, id), map[string]any{"group_id": id, "type": validated.Type, "date": validated.Date.Format("2006-01-02")})
 	}
 	http.Redirect(w, r, fmt.Sprintf("/groups/%d?success=Event+created", id), http.StatusSeeOther)
 }
@@ -412,11 +421,13 @@ func (h *Handler) createGroupNote(w http.ResponseWriter, r *http.Request) {
 		}
 		noteDate = parsed
 	}
-	if _, err := h.groupNotes.Create(r.Context(), id, note, noteDate); err != nil {
+	created, err := h.groupNotes.Create(r.Context(), id, note, noteDate)
+	if err != nil {
 		slog.Error("create group note", "error", err)
 		http.Redirect(w, r, fmt.Sprintf("/groups/%d?error=Failed+to+save+note", id), http.StatusSeeOther)
 		return
 	}
+	h.auditOp(r, "group_note.create", "group_note", created.ID, fmt.Sprintf("%s added note #%d to group #%d", auditActorLabel(r), created.ID, id), map[string]any{"group_id": id})
 	http.Redirect(w, r, fmt.Sprintf("/groups/%d?success=Note+added", id), http.StatusSeeOther)
 }
 
@@ -442,6 +453,7 @@ func (h *Handler) deleteGroupNote(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, fmt.Sprintf("/groups/%d?error=Failed+to+delete+note", id), http.StatusSeeOther)
 		return
 	}
+	h.auditOp(r, "group_note.delete", "group_note", noteID, fmt.Sprintf("%s deleted note #%d from group #%d", auditActorLabel(r), noteID, id), map[string]any{"group_id": id})
 	if isHTMX(r) {
 		toastHeader(w, "Note deleted", "success")
 		w.Header().Set("HX-Refresh", "true")

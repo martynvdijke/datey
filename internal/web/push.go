@@ -3,6 +3,7 @@ package web
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/http"
 
@@ -50,6 +51,7 @@ func (h *Handler) pushSubscribe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.auditOp(r, "push.subscribe", "device", userID, fmt.Sprintf("%s subscribed a web push device", auditActorLabel(r)), map[string]any{"platform": "webpush"})
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	_ = json.NewEncoder(w).Encode(map[string]string{"status": "subscribed"})
@@ -75,6 +77,7 @@ func (h *Handler) pushUnsubscribe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.auditOp(r, "push.unsubscribe", "device", 0, fmt.Sprintf("%s removed a web push subscription", auditActorLabel(r)), map[string]any{"platform": "webpush"})
 	writeJSON(w, http.StatusOK, map[string]string{"status": "unsubscribed"})
 }
 

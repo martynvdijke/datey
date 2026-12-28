@@ -2,10 +2,12 @@ package web
 
 import (
 	"fmt"
+	"github.com/datey/datey/internal/auditlog"
 	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -98,7 +100,10 @@ func (h *Handler) forgotPasswordPost(w http.ResponseWriter, r *http.Request) {
 			h.renderError(w, r, http.StatusInternalServerError)
 			return
 		}
+		h.auditEvent(r, auditlog.Event{ActorID: u.ID, ActorUsername: username, ActorType: "anonymous", AuthMethod: "password", Action: "auth.password_reset_request", TargetType: "user", TargetID: strconv.Itoa(u.ID), Target: u.Username, Outcome: "success", Summary: "password reset requested for " + u.Username, Metadata: map[string]any{"delivery": "email"}})
 		slog.Info("password reset link sent", "user_id", u.ID)
+	} else {
+		h.auditEvent(r, auditlog.Event{ActorUsername: username, ActorType: "anonymous", AuthMethod: "password", Action: "auth.password_reset_request", TargetType: "user", Target: username, Outcome: "failure", Summary: "password reset requested for unknown username", Metadata: map[string]any{"reason": "unknown_user"}})
 	}
 
 	// Same message for existing and unknown usernames (anti-enumeration).
@@ -198,7 +203,7 @@ func (h *Handler) resetPasswordPost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	slog.Info("password reset completed", "user_id", u.ID)
-	h.auditRecord(r, "auth.password_reset", u.Username)
+	h.auditEvent(r, auditlog.Event{ActorID: u.ID, ActorUsername: u.Username, ActorRole: string(u.Role), ActorType: auditActorTypeForRole(u.Role), AuthMethod: "password", Action: "auth.password_reset", TargetType: "user", TargetID: strconv.Itoa(u.ID), Target: u.Username, Outcome: "success", Summary: auditActorLabelName(u.Username) + " reset their password"})
 	http.Redirect(w, r, "/login?success=Password+reset.+Please+log+in.", http.StatusSeeOther)
 }
 

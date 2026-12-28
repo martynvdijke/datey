@@ -2,6 +2,7 @@ package web
 
 import (
 	"fmt"
+	"github.com/datey/datey/internal/auditlog"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -188,6 +189,6 @@ func (h *Handler) updateEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.auditRecord(r, "event.update", strconv.Itoa(id))
+	h.auditEvent(r, auditlog.Event{Action: "event.update", TargetType: "event", TargetID: strconv.Itoa(id), Target: strconv.Itoa(id), Summary: fmt.Sprintf("%s updated event #%d", auditActorLabel(r), id), Metadata: map[string]any{"type": validated.Type, "date": validated.Date.Format("2006-01-02")}})
 	http.Redirect(w, r, eventOwnerRedirect(ev, "Event+updated"), http.StatusSeeOther)
 }

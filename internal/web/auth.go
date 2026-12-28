@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"encoding/json"
+	"github.com/datey/datey/internal/auditlog"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -318,7 +319,7 @@ func (h *Handler) loginPost(w http.ResponseWriter, r *http.Request) {
 
 	u, err := h.users.GetByUsername(r.Context(), username)
 	if err != nil {
-		h.auditRecord(r, "auth.login_failure", username)
+		h.auditEvent(r, auditlog.Event{ActorUsername: username, ActorType: "anonymous", AuthMethod: "password", Action: "auth.login_failure", TargetType: "user", Target: username, Outcome: "failure", Summary: "failed password login for " + username, Metadata: map[string]any{"reason": "unknown_user"}})
 		if isJSON {
 			writeAPIError(w, http.StatusUnauthorized, "invalid_credentials", "Invalid username or password")
 			return
@@ -335,7 +336,7 @@ func (h *Handler) loginPost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(password)); err != nil {
-		h.auditRecord(r, "auth.login_failure", username)
+		h.auditEvent(r, auditlog.Event{ActorID: u.ID, ActorUsername: username, ActorType: "anonymous", AuthMethod: "password", Action: "auth.login_failure", TargetType: "user", TargetID: strconv.Itoa(u.ID), Target: username, Outcome: "failure", Summary: "failed password login for " + username, Metadata: map[string]any{"reason": "invalid_credentials"}})
 		if isJSON {
 			writeAPIError(w, http.StatusUnauthorized, "invalid_credentials", "Invalid username or password")
 			return
@@ -362,7 +363,7 @@ func (h *Handler) loginPost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.sessions.SetCookie(w, token, oidcSecure(r))
-	h.auditRecord(r, "auth.login_success", username)
+	h.auditEvent(r, auditlog.Event{ActorID: u.ID, ActorUsername: username, ActorRole: string(u.Role), ActorType: auditActorTypeForRole(u.Role), AuthMethod: "password", Action: "auth.login_success", TargetType: "user", TargetID: strconv.Itoa(u.ID), Target: username, Outcome: "success", Summary: auditActorLabelName(username) + " logged in with password"})
 	if isJSON {
 		writeAPIJSON(w, http.StatusOK, UserDTO{ID: u.ID, Username: u.Username, Role: string(u.Role), LinkedPersonID: u.LinkedPersonID})
 		return
@@ -385,7 +386,16 @@ func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
 			slog.Warn("logout: delete session", "error", err)
 		}
 	}
-	h.auditRecord(r, "auth.logout", actor)
+	var logoutID int
+	if u := UserFromContext(r.Context()); u != nil {
+		logoutID = u.ID
+	}
+	h.auditEvent(r, auditlog.Event{ActorID: logoutID, ActorUsername: actor, ActorType: "user", AuthMethod: "session", Action: "auth.logout", TargetType: "user", TargetID: func() string {
+		if logoutID > 0 {
+			return strconv.Itoa(logoutID)
+		}
+		return ""
+	}(), Target: actor, Outcome: "success", Summary: auditActorLabelName(actor) + " logged out"})
 	session.ClearCookie(w)
 	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }
@@ -446,7 +456,7 @@ func (h *Handler) setupCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err = h.users.Create(r.Context(), username, string(hash), user.RoleAdmin)
+	created, err := h.users.Create(r.Context(), username, string(hash), user.RoleAdmin)
 	if err != nil {
 		slog.Error("setup: create admin user", "error", err, "username", username)
 		h.renderAuth(w, r, "setup.html", map[string]any{
@@ -459,6 +469,7 @@ func (h *Handler) setupCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.auditEvent(r, auditlog.Event{ActorID: created.ID, ActorUsername: username, ActorRole: string(user.RoleAdmin), ActorType: "admin", AuthMethod: "password", Action: "auth.setup", TargetType: "user", TargetID: strconv.Itoa(created.ID), Target: username, Outcome: "success", Summary: username + " created the first admin account"})
 	slog.Info("admin user created", "username", username)
 	http.Redirect(w, r, "/login?success=Admin+account+created.+Please+log+in.", http.StatusSeeOther)
 }

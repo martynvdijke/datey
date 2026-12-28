@@ -52,20 +52,60 @@ func init() {
 	auditentryDescActorUsername := auditentryFields[1].Descriptor()
 	// auditentry.ActorUsernameValidator is a validator for the "actor_username" field. It is called by the builders before save.
 	auditentry.ActorUsernameValidator = auditentryDescActorUsername.Validators[0].(func(string) error)
+	// auditentryDescActorUserID is the schema descriptor for actor_user_id field.
+	auditentryDescActorUserID := auditentryFields[2].Descriptor()
+	// auditentry.DefaultActorUserID holds the default value on creation for the actor_user_id field.
+	auditentry.DefaultActorUserID = auditentryDescActorUserID.Default.(int)
+	// auditentryDescActorType is the schema descriptor for actor_type field.
+	auditentryDescActorType := auditentryFields[3].Descriptor()
+	// auditentry.DefaultActorType holds the default value on creation for the actor_type field.
+	auditentry.DefaultActorType = auditentryDescActorType.Default.(string)
+	// auditentryDescActorRole is the schema descriptor for actor_role field.
+	auditentryDescActorRole := auditentryFields[4].Descriptor()
+	// auditentry.DefaultActorRole holds the default value on creation for the actor_role field.
+	auditentry.DefaultActorRole = auditentryDescActorRole.Default.(string)
+	// auditentryDescAuthMethod is the schema descriptor for auth_method field.
+	auditentryDescAuthMethod := auditentryFields[5].Descriptor()
+	// auditentry.DefaultAuthMethod holds the default value on creation for the auth_method field.
+	auditentry.DefaultAuthMethod = auditentryDescAuthMethod.Default.(string)
 	// auditentryDescAction is the schema descriptor for action field.
-	auditentryDescAction := auditentryFields[2].Descriptor()
+	auditentryDescAction := auditentryFields[6].Descriptor()
 	// auditentry.ActionValidator is a validator for the "action" field. It is called by the builders before save.
 	auditentry.ActionValidator = auditentryDescAction.Validators[0].(func(string) error)
 	// auditentryDescTarget is the schema descriptor for target field.
-	auditentryDescTarget := auditentryFields[3].Descriptor()
+	auditentryDescTarget := auditentryFields[7].Descriptor()
 	// auditentry.DefaultTarget holds the default value on creation for the target field.
 	auditentry.DefaultTarget = auditentryDescTarget.Default.(string)
 	// auditentry.TargetValidator is a validator for the "target" field. It is called by the builders before save.
 	auditentry.TargetValidator = auditentryDescTarget.Validators[0].(func(string) error)
+	// auditentryDescTargetType is the schema descriptor for target_type field.
+	auditentryDescTargetType := auditentryFields[8].Descriptor()
+	// auditentry.DefaultTargetType holds the default value on creation for the target_type field.
+	auditentry.DefaultTargetType = auditentryDescTargetType.Default.(string)
+	// auditentryDescTargetID is the schema descriptor for target_id field.
+	auditentryDescTargetID := auditentryFields[9].Descriptor()
+	// auditentry.DefaultTargetID holds the default value on creation for the target_id field.
+	auditentry.DefaultTargetID = auditentryDescTargetID.Default.(string)
 	// auditentryDescSourceIP is the schema descriptor for source_ip field.
-	auditentryDescSourceIP := auditentryFields[4].Descriptor()
+	auditentryDescSourceIP := auditentryFields[10].Descriptor()
 	// auditentry.DefaultSourceIP holds the default value on creation for the source_ip field.
 	auditentry.DefaultSourceIP = auditentryDescSourceIP.Default.(string)
+	// auditentryDescUserAgent is the schema descriptor for user_agent field.
+	auditentryDescUserAgent := auditentryFields[11].Descriptor()
+	// auditentry.DefaultUserAgent holds the default value on creation for the user_agent field.
+	auditentry.DefaultUserAgent = auditentryDescUserAgent.Default.(string)
+	// auditentryDescOutcome is the schema descriptor for outcome field.
+	auditentryDescOutcome := auditentryFields[12].Descriptor()
+	// auditentry.DefaultOutcome holds the default value on creation for the outcome field.
+	auditentry.DefaultOutcome = auditentryDescOutcome.Default.(string)
+	// auditentryDescSummary is the schema descriptor for summary field.
+	auditentryDescSummary := auditentryFields[13].Descriptor()
+	// auditentry.DefaultSummary holds the default value on creation for the summary field.
+	auditentry.DefaultSummary = auditentryDescSummary.Default.(string)
+	// auditentryDescMetadata is the schema descriptor for metadata field.
+	auditentryDescMetadata := auditentryFields[14].Descriptor()
+	// auditentry.DefaultMetadata holds the default value on creation for the metadata field.
+	auditentry.DefaultMetadata = auditentryDescMetadata.Default.(string)
 	channelhealthFields := schema.ChannelHealth{}.Fields()
 	_ = channelhealthFields
 	// channelhealthDescChannel is the schema descriptor for channel field.

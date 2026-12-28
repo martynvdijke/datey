@@ -299,6 +299,7 @@ func (h *Handler) handlePortableImportConfirm(w http.ResponseWriter, r *http.Req
 		})
 		return
 	}
+	h.auditOp(r, "portable.import", "portable_export", "", fmt.Sprintf("%s imported portable data", auditActorLabel(r)), map[string]any{"people": result.People, "groups": result.Groups, "events": result.Events, "tags": result.Tags, "gift_ideas": result.GiftIdeas, "relationships": result.Relationships, "person_notes": result.PersonNotes, "group_notes": result.GroupNotes, "recurring_rules": result.RecurringRules})
 	h.renderPortablePage(w, r, http.StatusOK, portableView{
 		Result:     &result,
 		ResultRows: resultRows(result),

@@ -170,7 +170,7 @@ func (h *Handler) settingsBackupRestore(w http.ResponseWriter, r *http.Request) 
 		h.renderBackupWithError(w, r, "Failed to stage restore.")
 		return
 	}
-	h.auditRecord(r, "backup.restore_staged", originalName)
+	h.auditOp(r, "backup.restore_staged", "backup", originalName, auditActorLabel(r)+" staged a backup restore: "+originalName, map[string]any{"file": originalName, "uploaded": hasUpload})
 	http.Redirect(w, r, "/settings/backup?success=Restore+staged.+Restart+to+apply.", http.StatusSeeOther)
 }
 

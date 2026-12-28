@@ -158,6 +158,11 @@ func (h *Handler) setLinkedPerson(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, http.StatusInternalServerError, "internal", "Failed to update")
 		return
 	}
+	var linkedID any
+	if updated.LinkedPersonID != nil {
+		linkedID = *updated.LinkedPersonID
+	}
+	h.auditOp(r, "user.linked_person", "user", u.ID, fmt.Sprintf("%s updated linked person for user #%d", auditActorLabel(r), u.ID), map[string]any{"linked_person_id": linkedID})
 	writeAPIJSON(w, http.StatusOK, UserDTO{ID: updated.ID, Username: updated.Username, Role: string(updated.Role), LinkedPersonID: updated.LinkedPersonID})
 }
 

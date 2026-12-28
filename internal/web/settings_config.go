@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"sort"
 	"strconv"
 
 	"github.com/datey/datey/internal/config"
@@ -87,7 +88,12 @@ func (h *Handler) settingsConfigSave(w http.ResponseWriter, r *http.Request) {
 		h.logStore.SetLevel(level)
 	}
 
-	h.auditRecord(r, "config.save", "")
+	changedKeys := make([]string, 0, len(r.PostForm))
+	for k := range r.PostForm {
+		changedKeys = append(changedKeys, k)
+	}
+	sort.Strings(changedKeys)
+	h.auditOp(r, "config.save", "config", "app_config", auditActorLabel(r)+" updated application settings", map[string]any{"fields": changedKeys})
 	toastHeader(w, "Settings saved. Restart-required fields apply on next restart.", "success")
 	w.Header().Set("HX-Refresh", "true")
 	w.WriteHeader(http.StatusOK)

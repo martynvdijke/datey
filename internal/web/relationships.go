@@ -2,6 +2,7 @@ package web
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -50,6 +51,7 @@ func (h *Handler) addRelationship(w http.ResponseWriter, r *http.Request) {
 		if rel.Label != nil && *rel.Label != "" {
 			labelPtr = rel.Label
 		}
+		h.auditOp(r, "person.relationship.add", "person", id, fmt.Sprintf("%s added %s relationship for person #%d -> #%d", auditActorLabel(r), relType, id, body.ToID), map[string]any{"relationship_id": rel.ID, "to_person_id": body.ToID, "type": relType})
 		writeAPIJSON(w, http.StatusCreated, RelationshipDTO{ID: rel.ID, Type: string(rel.Type), Label: labelPtr, OtherPersonID: body.ToID, OtherPersonName: otherName, Direction: "from"})
 		return
 	}
@@ -71,7 +73,7 @@ func (h *Handler) addRelationship(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/people/"+strconv.Itoa(id)+"?error=Invalid+type", http.StatusSeeOther)
 		return
 	}
-	_, err = h.relationships.Add(r.Context(), id, targetID, relType, label)
+	rel, err := h.relationships.Add(r.Context(), id, targetID, relType, label)
 	if err != nil {
 		// Render detail with inline error instead of raw http.Error
 		var msg string
@@ -89,6 +91,7 @@ func (h *Handler) addRelationship(w http.ResponseWriter, r *http.Request) {
 		h.renderPersonDetailWithError(w, r, id, msg)
 		return
 	}
+	h.auditOp(r, "person.relationship.add", "person", id, fmt.Sprintf("%s added %s relationship for person #%d -> #%d", auditActorLabel(r), relType, id, targetID), map[string]any{"relationship_id": rel.ID, "to_person_id": targetID, "type": relType})
 	http.Redirect(w, r, "/people/"+strconv.Itoa(id), http.StatusSeeOther)
 }
 
@@ -105,9 +108,11 @@ func (h *Handler) removeRelationship(w http.ResponseWriter, r *http.Request) {
 	}
 	if wantsJSON(r) {
 		_ = h.relationships.Remove(r.Context(), relID)
+		h.auditOp(r, "person.relationship.remove", "person", id, fmt.Sprintf("%s removed relationship #%d from person #%d", auditActorLabel(r), relID, id), map[string]any{"relationship_id": relID})
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
 	_ = h.relationships.Remove(r.Context(), relID)
+	h.auditOp(r, "person.relationship.remove", "person", id, fmt.Sprintf("%s removed relationship #%d from person #%d", auditActorLabel(r), relID, id), map[string]any{"relationship_id": relID})
 	http.Redirect(w, r, "/people/"+strconv.Itoa(id), http.StatusSeeOther)
 }

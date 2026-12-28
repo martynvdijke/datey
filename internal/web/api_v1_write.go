@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/datey/datey/internal/auditlog"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -295,7 +296,7 @@ func (h *Handler) apiCreatePerson(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	h.auditRecord(r, "person.create", strconv.Itoa(p.ID))
+	h.auditEvent(r, auditlog.Event{Action: "person.create", TargetType: "person", TargetID: strconv.Itoa(p.ID), Target: strconv.Itoa(p.ID), Summary: auditActorLabel(r) + " created person #" + strconv.Itoa(p.ID), Metadata: map[string]any{"name": p.Name}})
 
 	h.notifyNewItem(r, "person", p.Name,
 		formatNewItemMessage(localeFromRequest(r), "notifications.new_person_added", "New person added: %s", p.Name),
@@ -415,7 +416,7 @@ func (h *Handler) apiUpdatePerson(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	h.auditRecord(r, "person.update", strconv.Itoa(id))
+	h.auditEvent(r, auditlog.Event{Action: "person.update", TargetType: "person", TargetID: strconv.Itoa(id), Target: strconv.Itoa(id), Summary: auditActorLabel(r) + " updated person #" + strconv.Itoa(id), Metadata: map[string]any{"name": updated.Name}})
 	writeAPIJSON(w, http.StatusOK, h.personWriteDTO(r.Context(), updated))
 }
 
@@ -451,7 +452,7 @@ func (h *Handler) apiDeletePerson(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	h.auditRecord(r, "person.delete", strconv.Itoa(id))
+	h.auditEvent(r, auditlog.Event{Action: "person.delete", TargetType: "person", TargetID: strconv.Itoa(id), Target: strconv.Itoa(id), Summary: auditActorLabel(r) + " deleted person #" + strconv.Itoa(id)})
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -679,7 +680,7 @@ func (h *Handler) apiCreateEvent(w http.ResponseWriter, r *http.Request) {
 		created = withOwner
 	}
 
-	h.auditRecord(r, "event.create", strconv.Itoa(created.ID))
+	h.auditEvent(r, auditlog.Event{Action: "event.create", TargetType: "event", TargetID: strconv.Itoa(created.ID), Target: strconv.Itoa(created.ID), Summary: auditActorLabel(r) + " created event #" + strconv.Itoa(created.ID), Metadata: map[string]any{"person_id": id, "type": validated.Type}})
 
 	title := strings.TrimSpace(person.Name + " - " + validated.Type)
 	if person.Name == "" {
@@ -735,6 +736,7 @@ func (h *Handler) apiRegisterDevice(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, http.StatusInternalServerError, "internal", "Failed to register device")
 		return
 	}
+	h.auditOp(r, "device.register", "device", u.ID, fmt.Sprintf("%s registered a %s device", auditActorLabel(r), platform), map[string]any{"platform": platform})
 	writeAPIJSON(w, http.StatusCreated, map[string]any{
 		"registered": true,
 		"platform":   platform,
@@ -766,6 +768,7 @@ func (h *Handler) apiUnregisterDevice(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, http.StatusInternalServerError, "internal", "Failed to unregister device")
 		return
 	}
+	h.auditOp(r, "device.unregister", "device", u.ID, fmt.Sprintf("%s unregistered a device", auditActorLabel(r)), nil)
 	writeAPIJSON(w, http.StatusOK, map[string]any{"unregistered": true})
 }
 
@@ -820,7 +823,7 @@ func (h *Handler) apiUpdateEvent(w http.ResponseWriter, r *http.Request) {
 		updated = withOwner
 	}
 
-	h.auditRecord(r, "event.update", strconv.Itoa(id))
+	h.auditEvent(r, auditlog.Event{Action: "event.update", TargetType: "event", TargetID: strconv.Itoa(id), Target: strconv.Itoa(id), Summary: auditActorLabel(r) + " updated event #" + strconv.Itoa(id)})
 	writeAPIJSON(w, http.StatusOK, eventWriteDTO(updated))
 }
 
@@ -849,6 +852,6 @@ func (h *Handler) apiDeleteEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.auditRecord(r, "event.delete", strconv.Itoa(id))
+	h.auditEvent(r, auditlog.Event{Action: "event.delete", TargetType: "event", TargetID: strconv.Itoa(id), Target: strconv.Itoa(id), Summary: auditActorLabel(r) + " deleted event #" + strconv.Itoa(id)})
 	w.WriteHeader(http.StatusNoContent)
 }

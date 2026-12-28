@@ -11,6 +11,7 @@ import (
 
 	"github.com/datey/datey/ent"
 	"github.com/datey/datey/internal/age"
+	"github.com/datey/datey/internal/auditlog"
 	"github.com/datey/datey/internal/i18n"
 	"github.com/datey/datey/internal/immich"
 	"github.com/datey/datey/internal/milestone"
@@ -482,6 +483,8 @@ func (h *Handler) createPerson(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	h.auditOp(r, "person.create", "person", p.ID, fmt.Sprintf("%s created person #%d (%s)", auditActorLabel(r), p.ID, p.Name), map[string]any{"name": p.Name, "group_ids": groupIDs})
+
 	// Notify the other users (realtime + push), never blocking this request.
 	h.notifyNewItem(r, "person", p.Name,
 		formatNewItemMessage(localeFromRequest(r), "notifications.new_person_added", "New person added: %s", p.Name),
@@ -715,6 +718,7 @@ func (h *Handler) updatePerson(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	h.auditOp(r, "person.update", "person", id, fmt.Sprintf("%s updated person #%d (%s)", auditActorLabel(r), id, displayName), map[string]any{"name": displayName, "has_birthday": hasBirthday, "group_ids": groupIDs})
 	http.Redirect(w, r, "/people/"+strconv.Itoa(id)+"?success=Person+updated", http.StatusSeeOther)
 }
 
@@ -1000,6 +1004,7 @@ func (h *Handler) toggleNotifyBirthdays(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	h.auditOp(r, "person.notify_birthdays", "person", id, fmt.Sprintf("%s set birthday notifications for person #%d to %t", auditActorLabel(r), id, enabled), map[string]any{"enabled": enabled})
 	http.Redirect(w, r, "/people/"+strconv.Itoa(id), http.StatusSeeOther)
 }
 
@@ -1023,7 +1028,7 @@ func (h *Handler) deletePerson(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	h.auditRecord(r, "person.delete", strconv.Itoa(id))
+	h.auditEvent(r, auditlog.Event{Action: "person.delete", TargetType: "person", TargetID: strconv.Itoa(id), Target: strconv.Itoa(id), Summary: fmt.Sprintf("%s deleted person #%d", auditActorLabel(r), id)})
 	if isHTMX(r) {
 		htmxRedirect(w, "/people?success=Person+deleted")
 		return

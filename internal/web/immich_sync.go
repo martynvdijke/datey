@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"net/http"
 
@@ -137,6 +138,7 @@ func (h *Handler) immichBulkSync(w http.ResponseWriter, r *http.Request) {
 		if errs == nil {
 			errs = []string{}
 		}
+		h.auditOp(r, "immich.sync", "immich", "", fmt.Sprintf("%s ran Immich sync", auditActorLabel(r)), map[string]any{"scanned": len(allPeople), "updated": updated, "errors": len(errs)})
 		writeAPIJSON(w, http.StatusOK, map[string]any{"scanned": len(allPeople), "updated": updated, "errors": errs})
 		return
 	}
@@ -193,6 +195,7 @@ func (h *Handler) immichBulkSync(w http.ResponseWriter, r *http.Request) {
 	}
 	result.UnmatchedN = len(result.Unmatched)
 
+	h.auditOp(r, "immich.sync", "immich", "", fmt.Sprintf("%s ran Immich sync", auditActorLabel(r)), map[string]any{"total": result.Total, "imported": result.ImportedN, "skipped": result.SkippedN, "failed": result.FailedN, "unmatched": result.UnmatchedN})
 	slog.Info("immich sync complete",
 		"total", result.Total,
 		"imported", result.ImportedN,

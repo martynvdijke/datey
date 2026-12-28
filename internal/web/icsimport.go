@@ -190,6 +190,7 @@ func (h *Handler) handleConfirmICS(w http.ResponseWriter, r *http.Request) {
 		imported++
 	}
 
+	h.auditOp(r, "calendar.import", "event", "", fmt.Sprintf("%s imported iCal: %d imported, %d skipped", auditActorLabel(r), imported, skipped), map[string]any{"imported": imported, "skipped": skipped})
 	toastMsg := fmt.Sprintf("Imported %d event(s). %d skipped.", imported, skipped)
 	toastType := "success"
 	if imported == 0 {

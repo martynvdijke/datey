@@ -2,6 +2,7 @@ package web
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strconv"
 
@@ -24,9 +25,11 @@ func (h *Handler) addPersonTag(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.tags.AddToPerson(r.Context(), id, name); err != nil {
+		h.auditFailure(r, "person.tag.add", "person", id, fmt.Sprintf("%s failed to add tag %q to person #%d", auditActorLabel(r), name, id), map[string]any{"tag": name})
 		http.Error(w, "invalid tag", http.StatusBadRequest)
 		return
 	}
+	h.auditOp(r, "person.tag.add", "person", id, fmt.Sprintf("%s added tag %q to person #%d", auditActorLabel(r), name, id), map[string]any{"tag": name})
 	http.Redirect(w, r, "/people/"+strconv.Itoa(id), http.StatusSeeOther)
 }
 
@@ -49,6 +52,7 @@ func (h *Handler) removePersonTag(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = h.tags.RemoveFromPerson(r.Context(), id, name)
+	h.auditOp(r, "person.tag.remove", "person", id, fmt.Sprintf("%s removed tag %q from person #%d", auditActorLabel(r), name, id), map[string]any{"tag": name})
 	http.Redirect(w, r, "/people/"+strconv.Itoa(id), http.StatusSeeOther)
 }
 

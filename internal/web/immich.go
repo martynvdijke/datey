@@ -135,6 +135,7 @@ func (h *Handler) setImmichPhoto(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
+	h.auditOp(r, "person.photo.set", "person", id, fmt.Sprintf("%s linked an Immich photo for person #%d", auditActorLabel(r), id), nil)
 	http.Redirect(w, r, fmt.Sprintf("/people/%d", id), http.StatusSeeOther)
 }
 
@@ -173,6 +174,7 @@ func (h *Handler) uploadPersonPhoto(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, fmt.Sprintf("/people/%d?error=Failed+to+store+photo", id), http.StatusSeeOther)
 		return
 	}
+	h.auditOp(r, "person.photo.upload", "person", id, fmt.Sprintf("%s uploaded a photo for person #%d", auditActorLabel(r), id), map[string]any{"content_type": header.Header.Get("Content-Type"), "bytes": len(data)})
 	http.Redirect(w, r, fmt.Sprintf("/people/%d?success=Photo+uploaded", id), http.StatusSeeOther)
 }
 
@@ -199,6 +201,7 @@ func (h *Handler) removePersonPhoto(w http.ResponseWriter, r *http.Request) {
 			slog.Warn("delete photo file", "person_id", id, "error", err)
 		}
 	}
+	h.auditOp(r, "person.photo.remove", "person", id, fmt.Sprintf("%s removed the photo for person #%d", auditActorLabel(r), id), nil)
 	http.Redirect(w, r, fmt.Sprintf("/people/%d?success=Photo+removed", id), http.StatusSeeOther)
 }
 

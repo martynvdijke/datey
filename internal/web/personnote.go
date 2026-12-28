@@ -88,6 +88,7 @@ func (h *Handler) createPersonNote(w http.ResponseWriter, r *http.Request) {
 			writeAPIError(w, http.StatusInternalServerError, "internal", "Failed to save note")
 			return
 		}
+		h.auditOp(r, "person_note.create", "person_note", note.ID, fmt.Sprintf("%s added note #%d to person #%d", auditActorLabel(r), note.ID, id), map[string]any{"person_id": id, "note_date": note.NoteDate.Format("2006-01-02")})
 		writeAPIJSON(w, http.StatusCreated, personNoteDTO(note))
 		return
 	}
@@ -110,11 +111,13 @@ func (h *Handler) createPersonNote(w http.ResponseWriter, r *http.Request) {
 		}
 		noteDate = parsed
 	}
-	if _, err := h.personNotes.Create(r.Context(), id, note, noteDate); err != nil {
+	created, err := h.personNotes.Create(r.Context(), id, note, noteDate)
+	if err != nil {
 		slog.Error("create person note", "error", err)
 		http.Redirect(w, r, fmt.Sprintf("/people/%d?error=Failed+to+save+note", id), http.StatusSeeOther)
 		return
 	}
+	h.auditOp(r, "person_note.create", "person_note", created.ID, fmt.Sprintf("%s added note #%d to person #%d", auditActorLabel(r), created.ID, id), map[string]any{"person_id": id, "note_date": created.NoteDate.Format("2006-01-02")})
 	http.Redirect(w, r, fmt.Sprintf("/people/%d?success=Note+added", id), http.StatusSeeOther)
 }
 
@@ -147,6 +150,7 @@ func (h *Handler) deletePersonNote(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, fmt.Sprintf("/people/%d?error=Failed+to+delete+note", id), http.StatusSeeOther)
 		return
 	}
+	h.auditOp(r, "person_note.delete", "person_note", noteID, fmt.Sprintf("%s deleted note #%d from person #%d", auditActorLabel(r), noteID, id), map[string]any{"person_id": id})
 
 	if wantsJSON(r) {
 		w.WriteHeader(http.StatusNoContent)

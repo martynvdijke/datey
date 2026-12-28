@@ -379,6 +379,7 @@ func (h *Handler) handleCSVImportConfirm(w http.ResponseWriter, r *http.Request)
 		}
 	}
 
+	h.auditOp(r, "person.import_csv", "person", "", fmt.Sprintf("%s imported CSV: %d imported, %d skipped", auditActorLabel(r), imported, skipped), map[string]any{"imported": imported, "skipped": skipped, "birthdays_created": birthdays, "group_links": groupLinks, "tag_links": tagLinks})
 	results := csvImportResults{
 		Imported:  imported,
 		Skipped:   skipped,
