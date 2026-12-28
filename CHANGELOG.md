@@ -1,3 +1,10 @@
+# [1.68.0](https://github.com/martynvdijke/datey/compare/v1.67.4...v1.68.0) (2026-12-28)
+
+
+### Features
+
+* extend audit logging with rich actor, target and auth context ([#132](https://github.com/martynvdijke/datey/issues/132)) ([2715711](https://github.com/martynvdijke/datey/commit/2715711c75d4f7dccf8f181b1c50f81fe1165869))
+
 ## [1.67.4](https://github.com/martynvdijke/datey/compare/v1.67.3...v1.67.4) (2026-12-27)
 
 
