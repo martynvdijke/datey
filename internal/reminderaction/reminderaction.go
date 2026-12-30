@@ -162,7 +162,7 @@ func ParseAt(secret []byte, token string, now time.Time) (Action, error) {
 		return Action{}, ErrMalformed
 	}
 
-	given, err := base64.RawURLEncoding.DecodeString(sigPart)
+	given, err := base64.RawURLEncoding.Strict().DecodeString(sigPart)
 	if err != nil || len(given) != sha256.Size {
 		return Action{}, ErrMalformed
 	}
