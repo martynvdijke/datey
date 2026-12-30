@@ -193,7 +193,7 @@ func TestTRMNLBirthdaysAgeWithAndWithoutYear(t *testing.T) {
 	occ := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location()).AddDate(0, 0, 3)
 	// Birthday with a real birth year (30 years ago): turns 30 on the
 	// upcoming occurrence (age is 29 until the birthday has occurred).
-	withYear := time.Date(now.Year()-30, occ.Month(), occ.Day(), 0, 0, 0, 0, now.Location())
+	withYear := time.Date(occ.Year()-30, occ.Month(), occ.Day(), 0, 0, 0, 0, now.Location())
 	newTestEvent(t, h, personID, "birthday", withYear)
 	// Year-less birthday (vCard import): no usable birth year → age null.
 	withoutYear := time.Date(0, occ.Month(), occ.Day(), 0, 0, 0, 0, now.Location())
