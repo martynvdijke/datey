@@ -1,3 +1,12 @@
+## [1.68.1](https://github.com/martynvdijke/datey/compare/v1.68.0...v1.68.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** update all non-major dependencies ([6be1b8f](https://github.com/martynvdijke/datey/commit/6be1b8f095aa3b29db90e9b1679db5cafa7599d5))
+* **reminderaction:** reject non-canonical base64 signatures ([2c82be3](https://github.com/martynvdijke/datey/commit/2c82be33adb595356d6fbbc6887635e783bcedfa))
+* **test:** avoid year-boundary flake in TRMNL birthday age test ([e710300](https://github.com/martynvdijke/datey/commit/e7103005cd10ca3511da27c2df0b608e501baf4d))
+
 # [1.68.0](https://github.com/martynvdijke/datey/compare/v1.67.4...v1.68.0) (2026-12-28)
 
 
